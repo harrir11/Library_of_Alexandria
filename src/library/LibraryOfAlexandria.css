@@ -5,10 +5,21 @@
   border: 2px solid #fff;
   color: #fff;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  padding: 20px;
   position: relative;
   overflow: hidden;
+}
+
+/* ---------- Title screen ---------- */
+
+.loa-title-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
 }
 
 .loa-title {
@@ -19,4 +30,153 @@
   line-height: 1;
   letter-spacing: 0.02em;
   text-align: center;
+}
+
+/* ---------- Buttons ---------- */
+
+.loa-button,
+.loa-scroll {
+  background: #000;
+  color: #fff;
+  border: 1px solid #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.loa-button {
+  padding: 6px 16px;
+  font-family: "VT323", monospace;
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.loa-play {
+  font-size: 1.8rem;
+  padding: 8px 32px;
+}
+
+.loa-button:not(:disabled):hover,
+.loa-button:focus-visible,
+.loa-scroll:not(:disabled):hover,
+.loa-scroll--picked {
+  background: #fff;
+  color: #000;
+}
+
+.loa-button:disabled,
+.loa-scroll:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ---------- Round screen ---------- */
+
+.loa-round {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.loa-round-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Invisible spacer that balances the Back button so the prompt stays centred. */
+.loa-round-top::after {
+  content: "";
+  width: 90px;
+}
+
+.loa-back {
+  font-size: 1.1rem;
+  padding: 4px 10px;
+  width: 90px;
+}
+
+.loa-prompt {
+  margin: 0;
+  font-family: "VT323", monospace;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.loa-hint {
+  margin: 0;
+  text-align: center;
+  opacity: 0.7;
+  font-size: 0.9rem;
+}
+
+.loa-scrolls {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.loa-scroll {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.loa-scroll-title {
+  font-family: "VT323", monospace;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.loa-scroll-author,
+.loa-scroll-mark {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.loa-argue {
+  align-self: center;
+}
+
+.loa-answer {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+  padding-top: 10px;
+}
+
+.loa-answer p {
+  margin: 0;
+}
+
+.loa-error {
+  color: #ff6b6b;
+}
+
+@media (max-width: 640px) {
+  .loa-library {
+    aspect-ratio: auto;
+    min-height: 480px;
+  }
+  .loa-scrolls {
+    grid-template-columns: 1fr;
+  }
+  .loa-scroll {
+    min-height: 56px;
+  }
 }

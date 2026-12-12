@@ -13,14 +13,26 @@ npm run dev
 
 Then open the local address it prints (usually http://localhost:5173).
 
-## Project layout
+## To let the scholar argue, copy `.env.example` to `.env` and put your Anthropic API key in it. The dev server reads it and answers `/api/argue` for you.
+
+How the AI part works
+
+The player presses Play game, sees a round's question ("What is the meaning of life?"), and picks up to 3 scrolls. The browser sends only the round ID and scroll IDs to `/api/argue`. The server looks up the question and those scrolls' text, puts it in a prompt that says "argue only from these", and returns the model's answer. The API key never reaches the browser.
+
+- `src/library/scrolls.ts`: the scrolls. Add yours here.
+- `src/library/rounds.ts`: the rounds. Each has a question and the scrolls on its shelf.
+- `src/library/prompt.ts`: the scholar's instructions and the max-scrolls limit.
+- `src/library/server/argue.ts`: the server-side call to the model. Never import it from a component.
+- `api/argue.ts`: the Vercel function that serves `/api/argue` when deployed. Set `ANTHROPIC_API_KEY` in the Vercel project's environment variables.
+
+Project layout
 
 - `src/library/` holds the whole game: `LibraryOfAlexandria.tsx` and its styles in `LibraryOfAlexandria.css`. Class names start with `loa-` so they won't clash with other styles.
 - `src/App.tsx`, `src/main.tsx` and `src/index.css` are just a page for developing the game on its own.
 
 ## Moving it into the portfolio
 
-Copy the `src/library` folder into the Skills_Portfolio `src` folder, then render it where you want it:
+Copy the `src/library` folder into the Skills_Portfolio `src` folder. Also copy `api/argue.ts` into the portfolio's `api` folder (fix its import path if `src/library` ends up somewhere else), add `@anthropic-ai/sdk` to its dependencies, and set `ANTHROPIC_API_KEY` on its host. Then render it where you want it:
 
 ```tsx
 import LibraryOfAlexandria from "./library/LibraryOfAlexandria";
