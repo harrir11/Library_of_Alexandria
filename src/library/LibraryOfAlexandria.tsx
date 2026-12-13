@@ -12,6 +12,21 @@ const ARGUE_URL = "/api/argue";
 const LIVES = 4;
 
 type Screen = "title" | "round";
+type Speaker = "scholar" | "intern";
+
+// Opening conversation. Each press of Next shows the following line
+// in the speaker's box (Intern bottom left, Scholar bottom right).
+const OPENING_DIALOG: { speaker: Speaker; text: string }[] = [
+  { speaker: "scholar", text: "Hello young man! Welcome to your first day at the Library of Alexandria!" },
+  { speaker: "intern", text: "Erm… thanks so much. Have you noticed-" },
+  { speaker: "scholar", text: "I know it’s only your first day, but I have papers to write!! I need you to fact check some scrolls for me-" },
+  { speaker: "intern", text: "Um, sir-" },
+  { speaker: "scholar", text: "Don’t interrupt me! Here are three scrolls to begin with. Check the scrolls and tell me if they’re good sources." },
+  { speaker: "intern", text: "Sir, I think the library is on fire…" },
+  { speaker: "scholar", text: "What? Why would I care?" },
+  { speaker: "intern", text: "…OSHA?" },
+  { speaker: "scholar", text: "Ugh, don’t waste my time. If you’re so scared about it, that’ll motivate you to work faster. Off to it!!" },
+];
 type Verdict = "real" | "fake";
 
 // The whole game lives inside this component so it can be dropped into
@@ -60,6 +75,12 @@ function RoundScreen({ round }: { round: Round }) {
   const [essay, setEssay] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Index of the dialog line showing; past the end means the dialog is over.
+  const [lineIndex, setLineIndex] = useState(0);
+
+  const line = OPENING_DIALOG[lineIndex];
+  const isLastLine = lineIndex === OPENING_DIALOG.length - 1;
+  const nextLine = () => setLineIndex((i) => i + 1);
 
   const openScroll = openId ? SCROLLS_BY_ID[openId] : null;
   const realIds = shelf.filter((s) => verdicts[s.id] === "real").map((s) => s.id);
@@ -167,13 +188,21 @@ function RoundScreen({ round }: { round: Round }) {
         </div>
       </section>
 
-      {/* ---------- Bottom: the two characters ---------- */}
-      <section className="loa-panel loa-panel--player" aria-label="You">
-        <Person className="loa-person" />
-      </section>
-      <section className="loa-panel loa-panel--scholar" aria-label="The scholar">
-        <Person className="loa-person loa-person--scholar" />
-      </section>
+      {/* ---------- Bottom: the two characters and their dialog ---------- */}
+      <CharacterPanel
+        side="intern"
+        name="Intern (you)"
+        line={line?.speaker === "intern" ? line.text : ""}
+        isLastLine={isLastLine}
+        onNext={nextLine}
+      />
+      <CharacterPanel
+        side="scholar"
+        name="Scholar"
+        line={line?.speaker === "scholar" ? line.text : ""}
+        isLastLine={isLastLine}
+        onNext={nextLine}
+      />
 
       {/* ---------- Below the frame: lives and skull ---------- */}
       <div className="loa-status">
@@ -185,6 +214,37 @@ function RoundScreen({ round }: { round: Round }) {
         <Skull />
       </div>
     </div>
+  );
+}
+
+function CharacterPanel({
+  side,
+  name,
+  line,
+  isLastLine,
+  onNext,
+}: {
+  side: Speaker;
+  name: string;
+  line: string;
+  isLastLine: boolean;
+  onNext: () => void;
+}) {
+  return (
+    <section className={`loa-panel loa-panel--${side}`} aria-label={name}>
+      <div className="loa-character">
+        <span className="loa-name">{name}</span>
+        <Person className="loa-person" />
+      </div>
+      {line && (
+        <div className="loa-dialog" aria-live="polite">
+          <p className="loa-dialog-text">{line}</p>
+          <button type="button" className="loa-button loa-next" onClick={onNext}>
+            {isLastLine ? "Start" : "Next"}
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 

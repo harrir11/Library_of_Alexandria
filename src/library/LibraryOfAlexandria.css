@@ -95,7 +95,7 @@
 
 .loa-panel--scrolls { grid-area: scrolls; }
 .loa-panel--essay { grid-area: essay; }
-.loa-panel--player { grid-area: player; }
+.loa-panel--intern { grid-area: player; }
 .loa-panel--scholar { grid-area: scholar; }
 
 /* Top left: scroll list on the left, speech bubble beside it. */
@@ -237,20 +237,62 @@
   color: #ff6b6b;
 }
 
-/* Bottom: the two characters. */
+/* Bottom: the two characters and their dialog. */
+.loa-panel--intern,
+.loa-panel--scholar {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 8px 18px 0;
+}
+
+.loa-panel--scholar {
+  flex-direction: row-reverse; /* scholar stands at the right edge */
+}
+
+.loa-character {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.loa-name {
+  font-family: "VT323", monospace;
+  font-size: 1.2rem;
+  line-height: 1;
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+
 .loa-person {
-  position: absolute;
-  bottom: 0;
-  left: 18px;
-  height: 80%;
+  height: 88px;
   fill: none;
   stroke: #fff;
   stroke-width: 2;
 }
 
-.loa-person--scholar {
-  left: auto;
-  right: 18px;
+.loa-dialog {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.loa-dialog-text {
+  margin: 0;
+  font-size: 0.95rem;
+  overflow-y: auto;
+}
+
+.loa-next {
+  align-self: flex-end;
+  font-size: 1.1rem;
+  padding: 0 12px;
 }
 
 /* Strip under the panels: lives on the left, skull on the right. */
@@ -287,7 +329,7 @@
   }
   .loa-round {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto 120px 120px auto;
+    grid-template-rows: auto auto minmax(140px, auto) minmax(140px, auto) auto;
     grid-template-areas: "scrolls" "essay" "player" "scholar" "status";
   }
   .loa-panel {
