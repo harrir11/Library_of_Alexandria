@@ -8,7 +8,11 @@ import { MAX_SCROLLS } from "./prompt";
 // when deployed, api/argue.ts does.
 const ARGUE_URL = "/api/argue";
 
+// How many flames (lives) the player starts with.
+const LIVES = 4;
+
 type Screen = "title" | "round";
+type Verdict = "real" | "fake";
 
 // The whole game lives inside this component so it can be dropped into
 // the portfolio as-is. All class names start with "loa-" so they won't
@@ -21,7 +25,7 @@ export default function LibraryOfAlexandria() {
       {screen === "title" ? (
         <TitleScreen onPlay={() => setScreen("round")} />
       ) : (
-        <RoundScreen round={ROUNDS[0]} onExit={() => setScreen("title")} />
+        <RoundScreen round={ROUNDS[0]} />
       )}
     </div>
   );
@@ -38,36 +42,54 @@ function TitleScreen({ onPlay }: { onPlay: () => void }) {
   );
 }
 
-function RoundScreen({ round, onExit }: { round: Round; onExit: () => void }) {
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [answer, setAnswer] = useState("");
+// Layout (from the sketch):
+//  ┌───────────────────────────┬───────────────────────────┐
+//  │ scroll list │  bubble     │ Essay:                    │
+//  │             │ REAL  FAKE  │ ┌───────────────────────┐ │
+//  │             │ ~~~~~~      │ │                       │ │
+//  │                  [SUBMIT] │ └───────────────────────┘ │
+//  ├───────────────────────────┼───────────────────────────┤
+//  │ player                    │                  scholar │
+//  └───────────────────────────┴───────────────────────────┘
+//    flames (lives)                                   skull
+function RoundScreen({ round }: { round: Round }) {
+  const shelf = round.scrollIds.map((id) => SCROLLS_BY_ID[id]).filter(Boolean);
+
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
+  const [essay, setEssay] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const shelf = round.scrollIds.map((id) => SCROLLS_BY_ID[id]).filter(Boolean);
-  const full = selectedIds.length >= MAX_SCROLLS;
-  const canAsk = selectedIds.length > 0 && !loading;
+  const openScroll = openId ? SCROLLS_BY_ID[openId] : null;
+  const realIds = shelf.filter((s) => verdicts[s.id] === "real").map((s) => s.id);
+  const canSubmit = realIds.length > 0 && realIds.length <= MAX_SCROLLS && !loading;
 
-  function toggleScroll(id: string) {
-    setSelectedIds((ids) =>
-      ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_SCROLLS ? [...ids, id] : ids,
-    );
+  function mark(verdict: Verdict) {
+    if (!openId) return;
+    setVerdicts((v) => {
+      const next = { ...v };
+      if (next[openId] === verdict) delete next[openId];
+      else next[openId] = verdict;
+      return next;
+    });
   }
 
-  async function handleAsk() {
-    if (!canAsk) return;
+  // Sends the scrolls marked REAL to the scholar, who writes the essay.
+  async function handleSubmit() {
+    if (!canSubmit) return;
     setLoading(true);
     setError("");
-    setAnswer("");
+    setEssay("");
     try {
       const res = await fetch(ARGUE_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roundId: round.id, scrollIds: selectedIds }),
+        body: JSON.stringify({ roundId: round.id, scrollIds: realIds }),
       });
       const data = (await res.json().catch(() => ({}))) as { text?: string; error?: string };
       if (!res.ok) throw new Error(data.error || `Request failed (${res.status}).`);
-      setAnswer(data.text || "The scholar had nothing to say.");
+      setEssay(data.text || "The scholar had nothing to say.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
@@ -77,46 +99,121 @@ function RoundScreen({ round, onExit }: { round: Round; onExit: () => void }) {
 
   return (
     <div className="loa-round">
-      <div className="loa-round-top">
-        <button type="button" className="loa-button loa-back" onClick={onExit}>
-          ← Back
+      {/* ---------- Top left: scrolls, speech bubble, submit ---------- */}
+      <section className="loa-panel loa-panel--scrolls" aria-label="Scrolls">
+        <ul className="loa-scroll-list">
+          {shelf.map((scroll) => {
+            const verdict = verdicts[scroll.id];
+            return (
+              <li key={scroll.id}>
+                <button
+                  type="button"
+                  className={`loa-scroll-link${openId === scroll.id ? " loa-scroll-link--open" : ""}`}
+                  aria-pressed={openId === scroll.id}
+                  onClick={() => setOpenId(scroll.id)}
+                >
+                  {scroll.title}
+                  {verdict && <span className="loa-scroll-verdict"> · {verdict}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="loa-bubble" aria-live="polite">
+          <div className="loa-bubble-buttons">
+            <button
+              type="button"
+              className={`loa-button${openId && verdicts[openId] === "real" ? " loa-button--on" : ""}`}
+              disabled={!openId}
+              onClick={() => mark("real")}
+            >
+              REAL
+            </button>
+            <button
+              type="button"
+              className={`loa-button${openId && verdicts[openId] === "fake" ? " loa-button--on" : ""}`}
+              disabled={!openId}
+              onClick={() => mark("fake")}
+            >
+              FAKE
+            </button>
+          </div>
+          <div className="loa-bubble-text">
+            {openScroll ? openScroll.text : "Pick a scroll to read it."}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="loa-button loa-submit"
+          disabled={!canSubmit}
+          onClick={handleSubmit}
+        >
+          {loading ? "…" : "SUBMIT"}
         </button>
-        <h2 className="loa-prompt">{round.question}</h2>
-      </div>
+      </section>
 
-      <p className="loa-hint">
-        Choose the scrolls the scholar may read. It knows nothing else.
-      </p>
+      {/* ---------- Top right: essay ---------- */}
+      <section className="loa-panel loa-panel--essay" aria-label="Essay">
+        <h3 className="loa-essay-label">Essay:</h3>
+        <div className="loa-essay" aria-live="polite">
+          {loading && <p className="loa-muted">The scholar is writing…</p>}
+          {error && <p className="loa-error">{error}</p>}
+          {essay && <p>{essay}</p>}
+          {!loading && !error && !essay && (
+            <p className="loa-muted">“{round.question}”</p>
+          )}
+        </div>
+      </section>
 
-      <ul className="loa-scrolls">
-        {shelf.map((scroll) => {
-          const picked = selectedIds.includes(scroll.id);
-          return (
-            <li key={scroll.id}>
-              <button
-                type="button"
-                className={`loa-scroll${picked ? " loa-scroll--picked" : ""}`}
-                aria-pressed={picked}
-                disabled={!picked && full}
-                onClick={() => toggleScroll(scroll.id)}
-              >
-                <span className="loa-scroll-title">{scroll.title}</span>
-                {scroll.author && <span className="loa-scroll-author">{scroll.author}</span>}
-                <span className="loa-scroll-mark">{picked ? "Selected" : "Select"}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {/* ---------- Bottom: the two characters ---------- */}
+      <section className="loa-panel loa-panel--player" aria-label="You">
+        <Person className="loa-person" />
+      </section>
+      <section className="loa-panel loa-panel--scholar" aria-label="The scholar">
+        <Person className="loa-person loa-person--scholar" />
+      </section>
 
-      <button type="button" className="loa-button loa-argue" disabled={!canAsk} onClick={handleAsk}>
-        {loading ? "Consulting the scrolls…" : "Ask the scholar"}
-      </button>
-
-      <div className="loa-answer" aria-live="polite">
-        {error && <p className="loa-error">{error}</p>}
-        {answer && <p>{answer}</p>}
+      {/* ---------- Below the frame: lives and skull ---------- */}
+      <div className="loa-status">
+        <div className="loa-lives" aria-label={`${LIVES} lives`}>
+          {Array.from({ length: LIVES }, (_, i) => (
+            <Flame key={i} />
+          ))}
+        </div>
+        <Skull />
       </div>
     </div>
+  );
+}
+
+// ---------- Placeholder art (swap for pixel art later) ----------
+
+function Person({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 60 70" aria-hidden="true">
+      <circle cx="30" cy="18" r="13" />
+      <path d="M8 70 C10 46 18 36 30 36 C42 36 50 46 52 70" />
+    </svg>
+  );
+}
+
+function Flame() {
+  return (
+    <svg className="loa-flame" viewBox="0 0 30 40" aria-hidden="true">
+      <path d="M15 2 C20 12 28 18 27 28 C26 35 21 39 15 39 C9 39 4 35 3 28 C2 18 10 12 15 2 Z" />
+      <path d="M15 18 C18 24 20 28 19 32 C18 35 12 35 11 32 C10 28 13 24 15 18 Z" />
+    </svg>
+  );
+}
+
+function Skull() {
+  return (
+    <svg className="loa-skull" viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M20 3 C30 3 37 10 37 19 C37 25 33 28 31 29 L31 36 L9 36 L9 29 C7 28 3 25 3 19 C3 10 10 3 20 3 Z" />
+      <circle cx="13" cy="19" r="4" />
+      <circle cx="27" cy="19" r="4" />
+    </svg>
   );
 }
