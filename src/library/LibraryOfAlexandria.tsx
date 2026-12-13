@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import "./LibraryOfAlexandria.css";
 import { SCROLLS_BY_ID } from "./scrolls";
 import { ROUNDS, type Round } from "./rounds";
@@ -12,6 +12,13 @@ const ARGUE_URL = "/api/argue";
 // appears every FIRE_INTERVAL seconds after Start. At TIME_LIMIT the game ends.
 const FIRE_INTERVAL = 30; // seconds
 const TIME_LIMIT = 6 * 60; // seconds
+
+// The game is designed at this size. On a phone held upright it is drawn
+// at this size, then turned 90° and shrunk to fit the screen.
+const DESIGN_W = 960;
+const DESIGN_H = 600;
+const PHONE_MAX_WIDTH = 768; // portrait screens this narrow get rotated
+const SCREEN_MARGIN = 32; // space left around the rotated game
 
 type Screen = "title" | "round";
 type Speaker = "scholar" | "intern";
@@ -38,9 +45,15 @@ export default function LibraryOfAlexandria() {
   const [screen, setScreen] = useState<Screen>("title");
   // Bumped by Try again; remounting RoundScreen resets the round.
   const [attempt, setAttempt] = useState(0);
+  const rotation = usePhoneRotation();
 
-  return (
-    <div className="loa-library" role="region" aria-label="Library of Alexandria game">
+  const game = (
+    <div
+      className="loa-library"
+      role="region"
+      aria-label="Library of Alexandria game"
+      style={rotation?.gameStyle}
+    >
       {screen === "title" ? (
         <TitleScreen onPlay={() => setScreen("round")} />
       ) : (
@@ -53,6 +66,58 @@ export default function LibraryOfAlexandria() {
       )}
     </div>
   );
+
+  // The stage takes up the rotated game's footprint in the page layout.
+  return rotation ? (
+    <div className="loa-stage" style={rotation.stageStyle}>
+      {game}
+    </div>
+  ) : (
+    game
+  );
+}
+
+// On a phone held upright, returns styles that turn the game 90° and scale it
+// to fill the screen; otherwise null (normal layout).
+function usePhoneRotation(): { stageStyle: CSSProperties; gameStyle: CSSProperties } | null {
+  const [size, setSize] = useState(() =>
+    typeof window === "undefined" ? null : { w: window.innerWidth, h: window.innerHeight },
+  );
+
+  useEffect(() => {
+    const update = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+    };
+  }, []);
+
+  if (!size || size.w >= size.h || size.w > PHONE_MAX_WIDTH) return null;
+
+  // The game's long side runs down the screen, its short side across it.
+  const scale = Math.min(
+    (size.h - SCREEN_MARGIN) / DESIGN_W,
+    (size.w - SCREEN_MARGIN) / DESIGN_H,
+  );
+  const across = DESIGN_H * scale;
+  const down = DESIGN_W * scale;
+
+  return {
+    stageStyle: { width: across, height: down },
+    gameStyle: {
+      width: DESIGN_W,
+      height: DESIGN_H,
+      maxWidth: "none",
+      position: "absolute",
+      top: 0,
+      left: 0,
+      transformOrigin: "top left",
+      transform: `translateX(${across}px) rotate(90deg) scale(${scale})`,
+    },
+  };
 }
 
 function TitleScreen({ onPlay }: { onPlay: () => void }) {

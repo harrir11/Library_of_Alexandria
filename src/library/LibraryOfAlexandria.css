@@ -336,30 +336,8 @@
   color: #000;
 }
 
-@media (max-width: 640px) {
-  .loa-library {
-    aspect-ratio: auto;
-    min-height: 480px;
-  }
-  .loa-round {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto minmax(140px, auto) minmax(140px, auto) auto;
-    grid-template-areas: "scrolls" "essay" "player" "scholar" "status";
-  }
-  .loa-panel {
-    border-right: none;
-  }
-  .loa-panel--scrolls {
-    grid-template-columns: 1fr;
-    padding-left: 14px;
-  }
-  .loa-scroll-list {
-    max-height: none;
-  }
-  .loa-bubble {
-    min-height: 200px;
-  }
-  .loa-essay {
-    min-height: 200px;
-  }
+/* Phone held upright: the game is rotated 90° inside this box (see usePhoneRotation). */
+.loa-stage {
+  position: relative;
+  flex: none;
 }
