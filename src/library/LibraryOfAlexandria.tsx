@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./LibraryOfAlexandria.css";
 import { SCROLLS_BY_ID } from "./scrolls";
 import { ROUNDS, type Round } from "./rounds";
@@ -8,8 +8,10 @@ import { MAX_SCROLLS } from "./prompt";
 // when deployed, api/argue.ts does.
 const ARGUE_URL = "/api/argue";
 
-// How many flames (lives) the player starts with.
-const LIVES = 4;
+// The time challenge: one fire burns during the dialog, then another
+// appears every FIRE_INTERVAL seconds after Start. At TIME_LIMIT the game ends.
+const FIRE_INTERVAL = 30; // seconds
+const TIME_LIMIT = 6 * 60; // seconds
 
 type Screen = "title" | "round";
 type Speaker = "scholar" | "intern";
@@ -34,13 +36,20 @@ type Verdict = "real" | "fake";
 // clash with the portfolio's styles.
 export default function LibraryOfAlexandria() {
   const [screen, setScreen] = useState<Screen>("title");
+  // Bumped by Try again; remounting RoundScreen resets the round.
+  const [attempt, setAttempt] = useState(0);
 
   return (
     <div className="loa-library" role="region" aria-label="Library of Alexandria game">
       {screen === "title" ? (
         <TitleScreen onPlay={() => setScreen("round")} />
       ) : (
-        <RoundScreen round={ROUNDS[0]} />
+        <RoundScreen
+          key={attempt}
+          round={ROUNDS[0]}
+          skipDialog={attempt > 0}
+          onTryAgain={() => setAttempt((a) => a + 1)}
+        />
       )}
     </div>
   );
@@ -67,7 +76,15 @@ function TitleScreen({ onPlay }: { onPlay: () => void }) {
 //  │ player                    │                  scholar │
 //  └───────────────────────────┴───────────────────────────┘
 //    flames (lives)                                   skull
-function RoundScreen({ round }: { round: Round }) {
+function RoundScreen({
+  round,
+  skipDialog,
+  onTryAgain,
+}: {
+  round: Round;
+  skipDialog: boolean; // Try again starts right where the player pressed Start
+  onTryAgain: () => void;
+}) {
   const shelf = round.scrollIds.map((id) => SCROLLS_BY_ID[id]).filter(Boolean);
 
   const [openId, setOpenId] = useState<string | null>(null);
@@ -76,11 +93,32 @@ function RoundScreen({ round }: { round: Round }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   // Index of the dialog line showing; past the end means the dialog is over.
-  const [lineIndex, setLineIndex] = useState(0);
+  const [lineIndex, setLineIndex] = useState(skipDialog ? OPENING_DIALOG.length : 0);
+  // When Start was pressed (ms), or null while the dialog is still going.
+  const [startedAt, setStartedAt] = useState<number | null>(skipDialog ? Date.now() : null);
+  const [now, setNow] = useState(Date.now());
+  const [solved, setSolved] = useState(false);
+
+  const elapsed = startedAt === null ? 0 : Math.max(0, (now - startedAt) / 1000);
+  const gameOver = startedAt !== null && !solved && elapsed >= TIME_LIMIT;
+  const fires = 1 + Math.floor(Math.min(elapsed, TIME_LIMIT - 1) / FIRE_INTERVAL);
+
+  // Tick once a second while the clock is running.
+  useEffect(() => {
+    if (startedAt === null || solved || gameOver) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [startedAt, solved, gameOver]);
 
   const line = OPENING_DIALOG[lineIndex];
   const isLastLine = lineIndex === OPENING_DIALOG.length - 1;
-  const nextLine = () => setLineIndex((i) => i + 1);
+  function nextLine() {
+    if (isLastLine) {
+      setStartedAt(Date.now()); // Start pressed: the fire timer begins
+      setNow(Date.now());
+    }
+    setLineIndex((i) => i + 1);
+  }
 
   const openScroll = openId ? SCROLLS_BY_ID[openId] : null;
   const realIds = shelf.filter((s) => verdicts[s.id] === "real").map((s) => s.id);
@@ -99,6 +137,12 @@ function RoundScreen({ round }: { round: Round }) {
   // Sends the scrolls marked REAL to the scholar, who writes the essay.
   async function handleSubmit() {
     if (!canSubmit) return;
+    // Solved when every scroll on the shelf is marked correctly.
+    const key = new Set(round.realScrollIds);
+    const allCorrect =
+      key.size > 0 &&
+      shelf.every((s) => verdicts[s.id] === (key.has(s.id) ? "real" : "fake"));
+    if (allCorrect) setSolved(true);
     setLoading(true);
     setError("");
     setEssay("");
@@ -206,13 +250,22 @@ function RoundScreen({ round }: { round: Round }) {
 
       {/* ---------- Below the frame: lives and skull ---------- */}
       <div className="loa-status">
-        <div className="loa-lives" aria-label={`${LIVES} lives`}>
-          {Array.from({ length: LIVES }, (_, i) => (
+        <div className="loa-fires" aria-label={`${fires} fires burning`}>
+          {Array.from({ length: fires }, (_, i) => (
             <Flame key={i} />
           ))}
         </div>
         <Skull />
       </div>
+
+      {gameOver && (
+        <div className="loa-game-over" role="alertdialog" aria-label="End of Game">
+          <h2 className="loa-title">End of Game</h2>
+          <button type="button" className="loa-button loa-play" onClick={onTryAgain} autoFocus>
+            Try again
+          </button>
+        </div>
+      )}
     </div>
   );
 }

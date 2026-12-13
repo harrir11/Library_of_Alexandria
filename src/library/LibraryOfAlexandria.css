@@ -304,9 +304,10 @@
   padding: 8px 18px;
 }
 
-.loa-lives {
+.loa-fires {
   display: flex;
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .loa-flame,
@@ -315,6 +316,19 @@
   fill: none;
   stroke: #fff;
   stroke-width: 2;
+}
+
+/* End of Game covers the whole frame. */
+.loa-game-over {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  background: rgba(0, 0, 0, 0.92);
 }
 
 .loa-button--on {
