@@ -144,6 +144,38 @@
   opacity: 0.7;
 }
 
+/* "source: scroll N" inside a scroll's text: opens that scroll. */
+.loa-source-link {
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.loa-source-link:hover,
+.loa-source-link:focus-visible {
+  background: #fff;
+  color: #000;
+}
+
+/* A bullet citing a scroll the player marked FAKE or REAL. */
+.loa-cites-fake {
+  color: #ff4d4d;
+  text-decoration: line-through;
+}
+
+/* The link is a button, which line-through doesn't reach on its own. */
+.loa-cites-fake .loa-source-link {
+  text-decoration: underline line-through;
+}
+
+.loa-cites-real {
+  color: #4dd964;
+}
+
 /* Speech bubble with a tail pointing down toward the player. */
 .loa-bubble {
   position: relative;
@@ -227,6 +259,7 @@
 
 .loa-essay p {
   margin: 0;
+  white-space: pre-wrap; /* keep the essay's paragraph breaks */
 }
 
 .loa-muted {
@@ -289,10 +322,29 @@
   overflow-y: auto;
 }
 
+.loa-dialog-text p {
+  margin: 0;
+}
+
+/* Dubious parts of a wacky essay (from fake scrolls, or made up). */
+.loa-dubious {
+  color: #ff4d4d;
+}
+
+.loa-dialog-text--italic {
+  font-style: italic;
+}
+
+.loa-dialog--advance {
+  cursor: pointer;
+}
+
+/* "Press Enter to continue" under the speaker's line. */
 .loa-next {
   align-self: flex-end;
-  font-size: 1.1rem;
-  padding: 0 12px;
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.7;
 }
 
 /* Strip under the panels: lives on the left, skull on the right. */
@@ -304,10 +356,23 @@
   padding: 8px 18px;
 }
 
-.loa-fires {
-  display: flex;
-  flex-wrap: wrap;
+/* The fire slots fill the strip from the left edge up to the skull,
+   evenly spaced, so the last fire lands right beside it. */
+.loa-status {
   gap: 12px;
+}
+
+.loa-fires {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+}
+
+.loa-fire-slot {
+  width: 24px;
+  height: 32px;
+  display: flex;
+  justify-content: center;
 }
 
 .loa-flame,

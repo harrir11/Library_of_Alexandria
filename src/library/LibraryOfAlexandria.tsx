@@ -2,16 +2,17 @@ import { useEffect, useState, type CSSProperties } from "react";
 import "./LibraryOfAlexandria.css";
 import { SCROLLS_BY_ID } from "./scrolls";
 import { ROUNDS, type Round } from "./rounds";
-import { MAX_SCROLLS } from "./prompt";
+import { DUBIOUS_TAG } from "./prompt";
 
-// Where the browser sends requests. In dev, vite.config.ts serves this;
-// when deployed, api/argue.ts does.
+// Where SUBMIT sends the scrolls marked REAL so Claude can write the essay.
+// In dev, vite.config.ts serves this; when deployed, api/argue.ts does.
 const ARGUE_URL = "/api/argue";
 
 // The time challenge: one fire burns during the dialog, then another
 // appears every FIRE_INTERVAL seconds after Start. At TIME_LIMIT the game ends.
 const FIRE_INTERVAL = 30; // seconds
 const TIME_LIMIT = 6 * 60; // seconds
+const MAX_FIRES = TIME_LIMIT / FIRE_INTERVAL; // 12: the last appears just before the end
 
 // The game is designed at this size. On a phone held upright it is drawn
 // at this size, then turned 90° and shrunk to fit the screen.
@@ -25,18 +26,109 @@ type Speaker = "scholar" | "intern";
 
 // Opening conversation. Each press of Next shows the following line
 // in the speaker's box (Intern bottom left, Scholar bottom right).
-const OPENING_DIALOG: { speaker: Speaker; text: string }[] = [
+// The line marked givesScrolls is when the scholar's starting scrolls
+// land in the player's inventory.
+const OPENING_DIALOG: { speaker: Speaker; text: string; givesScrolls?: boolean }[] = [
   { speaker: "scholar", text: "Hello young man! Welcome to your first day at the Library of Alexandria!" },
   { speaker: "intern", text: "Erm… thanks so much. Have you noticed-" },
   { speaker: "scholar", text: "I know it’s only your first day, but I have papers to write!! I need you to fact check some scrolls for me-" },
   { speaker: "intern", text: "Um, sir-" },
-  { speaker: "scholar", text: "Don’t interrupt me! Here are three scrolls to begin with. Check the scrolls and tell me if they’re good sources." },
+  { speaker: "scholar", text: "Don’t interrupt me! Here are three scrolls to begin with. Check the scrolls and tell me if they’re good sources.", givesScrolls: true },
   { speaker: "intern", text: "Sir, I think the library is on fire…" },
   { speaker: "scholar", text: "What? Why would I care?" },
   { speaker: "intern", text: "…OSHA?" },
   { speaker: "scholar", text: "Ugh, don’t waste my time. If you’re so scared about it, that’ll motivate you to work faster. Off to it!!" },
 ];
 type Verdict = "real" | "fake";
+
+// What the scholar says after SUBMIT.
+const SCHOLAR_CORRECT =
+  "Nice work! I always knew I was genius. I suppose it is getting a little toasty. You can go";
+const SCHOLAR_WRONG =
+  "Wait... I gave this to my friend and he said it was all wrong!! Do you want everyone to think I’m stupid, boy? Back to your scrolls!!!";
+
+// Shows a scroll's text, turning each "source: scroll N" into a link that
+// opens scroll N (only when that scroll is on this round's shelf).
+// Each bullet (a paragraph between blank lines) that cites a scroll the
+// player has marked is coloured: crossed out in red if that scroll is FAKE,
+// green if it is REAL. If a bullet cites both kinds, FAKE wins.
+const SOURCE_RE = /(source:\s*scroll\s+\d+)/i;
+const SOURCE_PARTS_RE = /^source:\s*(scroll\s+(\d+))$/i;
+
+function ScrollText({
+  text,
+  shelfIds,
+  verdicts,
+  onOpen,
+}: {
+  text: string;
+  shelfIds: string[];
+  verdicts: Record<string, Verdict>;
+  onOpen: (id: string) => void;
+}) {
+  // Odd entries are the blank-line separators, kept so spacing is unchanged.
+  const blocks = text.split(/(\n\s*\n)/);
+  return (
+    <>
+      {blocks.map((block, b) => {
+        if (b % 2 === 1) return block;
+        const parts = block.split(SOURCE_RE);
+        const cited = parts
+          .map((part) => SOURCE_PARTS_RE.exec(part))
+          .filter((m): m is RegExpExecArray => m !== null)
+          .map((m) => verdicts[`scroll-${m[2]}`]);
+        const state = cited.includes("fake") ? "fake" : cited.includes("real") ? "real" : null;
+        return (
+          <span key={b} className={state ? `loa-cites-${state}` : undefined}>
+            {parts.map((part, i) => {
+              const match = SOURCE_PARTS_RE.exec(part);
+              const id = match ? `scroll-${match[2]}` : null;
+              if (!match || !id || !shelfIds.includes(id)) return part;
+              return (
+                <span key={i}>
+                  source:{" "}
+                  <button type="button" className="loa-source-link" onClick={() => onOpen(id)}>
+                    {match[1]}
+                  </button>
+                </span>
+              );
+            })}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+// Shows the essay, with the parts Claude tagged as dubious in red.
+// Splitting into text pieces (never HTML) keeps the essay safe to show.
+const DUBIOUS_RE = new RegExp(`<${DUBIOUS_TAG}>([\\s\\S]*?)(?:</${DUBIOUS_TAG}>|$)`, "g");
+
+function EssayText({ text }: { text: string }) {
+  // Drop any stray closing tag Claude leaves outside a pair.
+  const STRAY = new RegExp(`</?${DUBIOUS_TAG}>`, "g");
+  const pieces: { text: string; dubious: boolean }[] = [];
+  let last = 0;
+  for (const m of text.matchAll(DUBIOUS_RE)) {
+    if (m.index > last) pieces.push({ text: text.slice(last, m.index).replace(STRAY, ""), dubious: false });
+    pieces.push({ text: m[1], dubious: true });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) pieces.push({ text: text.slice(last).replace(STRAY, ""), dubious: false });
+  return (
+    <>
+      {pieces.map((p, i) =>
+        p.dubious ? (
+          <span key={i} className="loa-dubious">
+            {p.text}
+          </span>
+        ) : (
+          p.text
+        ),
+      )}
+    </>
+  );
+}
 
 // The whole game lives inside this component so it can be dropped into
 // the portfolio as-is. All class names start with "loa-" so they won't
@@ -150,15 +242,21 @@ function RoundScreen({
   skipDialog: boolean; // Try again starts right where the player pressed Start
   onTryAgain: () => void;
 }) {
-  const shelf = round.scrollIds.map((id) => SCROLLS_BY_ID[id]).filter(Boolean);
 
   const [openId, setOpenId] = useState<string | null>(null);
+  // Scrolls opened before the current one, most recent last (for BACK).
+  const [history, setHistory] = useState<string[]>([]);
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
+  // The scholar's reply to the last SUBMIT, or null if none is showing.
+  const [result, setResult] = useState<"correct" | "wrong" | null>(null);
+  // The essay Claude writes from the scrolls marked REAL.
   const [essay, setEssay] = useState("");
-  const [error, setError] = useState("");
+  const [essayError, setEssayError] = useState("");
   const [loading, setLoading] = useState(false);
   // Index of the dialog line showing; past the end means the dialog is over.
   const [lineIndex, setLineIndex] = useState(skipDialog ? OPENING_DIALOG.length : 0);
+  // Scrolls the player has found by following source links.
+  const [found, setFound] = useState<Set<string>>(() => new Set());
   // When Start was pressed (ms), or null while the dialog is still going.
   const [startedAt, setStartedAt] = useState<number | null>(skipDialog ? Date.now() : null);
   const [now, setNow] = useState(Date.now());
@@ -177,17 +275,43 @@ function RoundScreen({
 
   const line = OPENING_DIALOG[lineIndex];
   const isLastLine = lineIndex === OPENING_DIALOG.length - 1;
+
+  // The inventory: the starting scrolls (once the scholar has handed them
+  // over) plus every scroll found so far, in shelf order.
+  const startGiven = lineIndex >= OPENING_DIALOG.findIndex((l) => l.givesScrolls);
+  const shelf = round.scrollIds
+    .filter((id) => (startGiven && round.startScrollIds.includes(id)) || found.has(id))
+    .map((id) => SCROLLS_BY_ID[id])
+    .filter(Boolean);
   function nextLine() {
     if (isLastLine) {
       setStartedAt(Date.now()); // Start pressed: the fire timer begins
       setNow(Date.now());
+      // Clear any REAL/FAKE marks made during the dialog, so every bullet
+      // starts the game in plain white.
+      setVerdicts({});
+      setResult(null);
     }
     setLineIndex((i) => i + 1);
   }
 
   const openScroll = openId ? SCROLLS_BY_ID[openId] : null;
   const realIds = shelf.filter((s) => verdicts[s.id] === "real").map((s) => s.id);
-  const canSubmit = realIds.length > 0 && realIds.length <= MAX_SCROLLS && !loading;
+  // SUBMIT works as soon as one scroll is marked REAL, even mid-dialog.
+  const canSubmit = realIds.length > 0 && !solved && !gameOver && !loading;
+
+  function openScrollById(id: string) {
+    setFound((f) => (f.has(id) ? f : new Set(f).add(id)));
+    if (id === openId) return;
+    if (openId) setHistory((h) => [...h, openId]);
+    setOpenId(id);
+  }
+
+  function goBack() {
+    if (history.length === 0) return;
+    setOpenId(history[history.length - 1]);
+    setHistory(history.slice(0, -1));
+  }
 
   function mark(verdict: Verdict) {
     if (!openId) return;
@@ -199,18 +323,27 @@ function RoundScreen({
     });
   }
 
-  // Sends the scrolls marked REAL to the scholar, who writes the essay.
+  // Correct when the scrolls marked REAL are exactly the round's good
+  // sources. FAKE marks don't count; they're only there to help the player.
+  // Then Claude writes the essay from the scrolls marked REAL, so the player
+  // sees what an essay built on those sources looks like.
   async function handleSubmit() {
     if (!canSubmit) return;
-    // Solved when every scroll on the shelf is marked correctly.
+    // Submitting during the opening dialog skips the rest of it and starts
+    // the clock, keeping the player's marks.
+    if (startedAt === null) {
+      setLineIndex(OPENING_DIALOG.length);
+      setStartedAt(Date.now());
+      setNow(Date.now());
+    }
     const key = new Set(round.realScrollIds);
-    const allCorrect =
-      key.size > 0 &&
-      shelf.every((s) => verdicts[s.id] === (key.has(s.id) ? "real" : "fake"));
-    if (allCorrect) setSolved(true);
+    const correct = realIds.length === key.size && realIds.every((id) => key.has(id));
+    // The scholar's verdict waits until the essay is done; until then the
+    // scholar's box shows "Writing...".
+    setResult(null);
     setLoading(true);
-    setError("");
     setEssay("");
+    setEssayError("");
     try {
       const res = await fetch(ARGUE_URL, {
         method: "POST",
@@ -221,11 +354,49 @@ function RoundScreen({
       if (!res.ok) throw new Error(data.error || `Request failed (${res.status}).`);
       setEssay(data.text || "The scholar had nothing to say.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setEssayError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setLoading(false);
+      setResult(correct ? "correct" : "wrong");
+      if (correct) setSolved(true);
     }
   }
+
+  // The scholar's box shows the opening dialog first, then any SUBMIT reply.
+  const scholarLine =
+    line?.speaker === "scholar"
+      ? line.text
+      : loading
+        ? "Writing..."
+        : result === "correct"
+        ? SCHOLAR_CORRECT
+        : result === "wrong"
+          ? SCHOLAR_WRONG
+          : "";
+
+  // Enter moves the conversation on: the next dialog line, Start on the
+  // last one, or closing the scholar's "all wrong" reply. The hint under the
+  // speaker's line says so. Returns null when there's nothing to move on.
+  const advance: { hint: string; run: () => void } | null = gameOver
+    ? null
+    : line
+      ? { hint: isLastLine ? "Press Enter to start" : "Press Enter to continue", run: nextLine }
+      : result === "wrong"
+        ? { hint: "Press Enter to continue", run: () => setResult(null) }
+        : null;
+
+  useEffect(() => {
+    if (!advance) return;
+    const run = advance.run;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Enter" || e.repeat) return;
+      // Stop Enter from also pressing whatever button has focus.
+      e.preventDefault();
+      run();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <div className="loa-round">
@@ -240,7 +411,7 @@ function RoundScreen({
                   type="button"
                   className={`loa-scroll-link${openId === scroll.id ? " loa-scroll-link--open" : ""}`}
                   aria-pressed={openId === scroll.id}
-                  onClick={() => setOpenId(scroll.id)}
+                  onClick={() => openScrollById(scroll.id)}
                 >
                   {scroll.title}
                   {verdict && <span className="loa-scroll-verdict"> · {verdict}</span>}
@@ -252,6 +423,15 @@ function RoundScreen({
 
         <div className="loa-bubble" aria-live="polite">
           <div className="loa-bubble-buttons">
+            <button
+              type="button"
+              className="loa-button"
+              disabled={history.length === 0}
+              onClick={goBack}
+              aria-label="Back to the previous scroll"
+            >
+              BACK
+            </button>
             <button
               type="button"
               className={`loa-button${openId && verdicts[openId] === "real" ? " loa-button--on" : ""}`}
@@ -270,7 +450,11 @@ function RoundScreen({
             </button>
           </div>
           <div className="loa-bubble-text">
-            {openScroll ? openScroll.text : "Pick a scroll to read it."}
+            {openScroll ? (
+              <ScrollText text={openScroll.text} shelfIds={round.scrollIds} verdicts={verdicts} onOpen={openScrollById} />
+            ) : (
+              "Pick a scroll to read it."
+            )}
           </div>
         </div>
 
@@ -280,7 +464,7 @@ function RoundScreen({
           disabled={!canSubmit}
           onClick={handleSubmit}
         >
-          {loading ? "…" : "SUBMIT"}
+          SUBMIT
         </button>
       </section>
 
@@ -288,11 +472,13 @@ function RoundScreen({
       <section className="loa-panel loa-panel--essay" aria-label="Essay">
         <h3 className="loa-essay-label">Essay:</h3>
         <div className="loa-essay" aria-live="polite">
+          <p className="loa-muted">“{round.question}”</p>
           {loading && <p className="loa-muted">The scholar is writing…</p>}
-          {error && <p className="loa-error">{error}</p>}
-          {essay && <p>{essay}</p>}
-          {!loading && !error && !essay && (
-            <p className="loa-muted">“{round.question}”</p>
+          {essayError && <p className="loa-error">{essayError}</p>}
+          {essay && (
+            <p>
+              <EssayText text={essay} />
+            </p>
           )}
         </div>
       </section>
@@ -302,22 +488,27 @@ function RoundScreen({
         side="intern"
         name="Intern (you)"
         line={line?.speaker === "intern" ? line.text : ""}
-        isLastLine={isLastLine}
-        onNext={nextLine}
+        hint={line?.speaker === "intern" ? advance?.hint ?? null : null}
+        onAdvance={advance?.run}
       />
       <CharacterPanel
         side="scholar"
         name="Scholar"
-        line={line?.speaker === "scholar" ? line.text : ""}
-        isLastLine={isLastLine}
-        onNext={nextLine}
+        line={scholarLine}
+        italic={!line && loading}
+        hint={line?.speaker !== "intern" ? advance?.hint ?? null : null}
+        onAdvance={advance?.run}
       />
 
       {/* ---------- Below the frame: lives and skull ---------- */}
       <div className="loa-status">
         <div className="loa-fires" aria-label={`${fires} fires burning`}>
-          {Array.from({ length: fires }, (_, i) => (
-            <Flame key={i} />
+          {/* One slot per fire the game can reach, spread evenly up to the
+              skull; slots not yet burning stay empty. */}
+          {Array.from({ length: MAX_FIRES }, (_, i) => (
+            <span key={i} className="loa-fire-slot">
+              {i < fires && <Flame />}
+            </span>
           ))}
         </div>
         <Skull />
@@ -339,14 +530,16 @@ function CharacterPanel({
   side,
   name,
   line,
-  isLastLine,
-  onNext,
+  italic = false,
+  hint,
+  onAdvance,
 }: {
   side: Speaker;
   name: string;
   line: string;
-  isLastLine: boolean;
-  onNext: () => void;
+  italic?: boolean; // e.g. the scholar's "Writing..." while the essay is made
+  hint: string | null; // e.g. "Press Enter to continue"; null shows none
+  onAdvance?: () => void; // tapping the line does the same as Enter (phones)
 }) {
   return (
     <section className={`loa-panel loa-panel--${side}`} aria-label={name}>
@@ -355,11 +548,15 @@ function CharacterPanel({
         <Person className="loa-person" />
       </div>
       {line && (
-        <div className="loa-dialog" aria-live="polite">
-          <p className="loa-dialog-text">{line}</p>
-          <button type="button" className="loa-button loa-next" onClick={onNext}>
-            {isLastLine ? "Start" : "Next"}
-          </button>
+        <div
+          className={`loa-dialog${hint ? " loa-dialog--advance" : ""}`}
+          aria-live="polite"
+          onClick={hint ? onAdvance : undefined}
+        >
+          <div className="loa-dialog-text">
+            <p className={italic ? "loa-dialog-text--italic" : undefined}>{line}</p>
+          </div>
+          {hint && <p className="loa-next">{hint}</p>}
         </div>
       )}
     </section>

@@ -10,7 +10,9 @@ import { ROUNDS_BY_ID } from "../rounds";
 import { buildPrompt, MAX_SCROLLS, SYSTEM_PROMPT } from "../prompt";
 
 const MODEL = "claude-haiku-5-5"; // fast and cheap; fine for short arguments
-const MAX_TOKENS = 600;
+// Haiku 5.5 thinks before answering, and thinking counts toward this cap,
+// so leave room beyond the ~200-word essay.
+const MAX_TOKENS = 4000;
 
 export type ArgueResult = {
   status: number;
@@ -46,9 +48,13 @@ export async function argue(input: unknown, apiKey: string | undefined): Promise
     const msg = await client.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
+      output_config: { effort: "low" }, // a short essay needs little thinking
       system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: buildPrompt(selected, round.question) }],
+      messages: [{ role: "user", content: buildPrompt(selected, round.question, round.realScrollIds) }],
     });
+    if (msg.stop_reason === "refusal") {
+      return { status: 200, body: { text: "The scholar refuses to write about these scrolls." } };
+    }
     const text = msg.content
       .map((block) => (block.type === "text" ? block.text : ""))
       .join("")
