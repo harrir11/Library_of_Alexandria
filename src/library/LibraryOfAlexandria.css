@@ -4,6 +4,9 @@
   background: #000;
   border: 2px solid #fff;
   color: #fff;
+  /* Pixel font everywhere in the game, whatever font the host page uses. */
+  font-family: "VT323", monospace;
+  line-height: 1.2;
   display: flex;
   flex-direction: column;
   padding: 20px;
@@ -34,8 +37,7 @@
 
 /* ---------- Buttons ---------- */
 
-.loa-button,
-.loa-scroll {
+.loa-button {
   background: #000;
   color: #fff;
   border: 1px solid #fff;
@@ -56,127 +58,388 @@
 }
 
 .loa-button:not(:disabled):hover,
-.loa-button:focus-visible,
-.loa-scroll:not(:disabled):hover,
-.loa-scroll--picked {
+.loa-button:focus-visible {
   background: #fff;
   color: #000;
 }
 
-.loa-button:disabled,
-.loa-scroll:disabled {
+.loa-button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
 /* ---------- Round screen ---------- */
 
+/* Four panels in a 2x2 grid, with the lives/skull strip underneath. */
 .loa-round {
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.loa-round-top {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 3fr) minmax(0, 1.3fr) auto;
+  grid-template-areas:
+    "scrolls essay"
+    "player  scholar"
+    "status  status";
+  margin: -20px; /* panels run edge to edge inside the frame */
 }
 
-/* Invisible spacer that balances the Back button so the prompt stays centred. */
-.loa-round-top::after {
-  content: "";
-  width: 90px;
+.loa-panel {
+  position: relative;
+  min-height: 0;
+  border-right: 1px solid #fff;
+  border-bottom: 1px solid #fff;
 }
 
-.loa-back {
-  font-size: 1.1rem;
-  padding: 4px 10px;
-  width: 90px;
+.loa-panel--essay,
+.loa-panel--scholar {
+  border-right: none;
 }
 
-.loa-prompt {
-  margin: 0;
-  font-family: "VT323", monospace;
-  font-size: 2rem;
-  font-weight: 400;
-  line-height: 1.1;
-  text-align: center;
+.loa-panel--scrolls { grid-area: scrolls; }
+.loa-panel--essay { grid-area: essay; }
+.loa-panel--intern { grid-area: player; }
+.loa-panel--scholar { grid-area: scholar; }
+
+/* Top left: scroll list on the left, speech bubble beside it. */
+.loa-panel--scrolls {
+  display: grid;
+  grid-template-columns: max-content 1fr; /* list only as wide as its names */
+  gap: 4px;
+  padding: 14px 8px 36px 0; /* room for SUBMIT below the scroll */
 }
 
-.loa-hint {
-  margin: 0;
-  text-align: center;
-  opacity: 0.7;
-  font-size: 0.9rem;
-}
-
-.loa-scrolls {
+.loa-scroll-list {
   list-style: none;
   margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  padding: 4px 10px 10px 14px;
+  align-self: start;
+  max-height: 70%;
+  overflow-y: auto;
+  border-right: 1px solid #fff;
+  border-bottom: 1px solid #fff;
 }
 
-.loa-scroll {
+.loa-scroll-link {
+  display: block;
   width: 100%;
-  min-height: 96px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  text-align: center;
-}
-
-.loa-scroll-title {
+  padding: 2px 4px;
+  background: none;
+  border: none;
+  color: #fff;
   font-family: "VT323", monospace;
-  font-size: 1.5rem;
-  line-height: 1;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.loa-scroll-author,
-.loa-scroll-mark {
-  font-size: 0.8rem;
+.loa-scroll-link:hover,
+.loa-scroll-link:focus-visible,
+.loa-scroll-link--open {
+  background: #fff;
+  color: #000;
+}
+
+.loa-scroll-sizer {
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
+}
+
+.loa-scroll-verdict {
+  font-size: 1rem;
   opacity: 0.7;
 }
 
-.loa-argue {
-  align-self: center;
+/* "source: scroll N" inside a scroll's text: opens that scroll. */
+.loa-source-link {
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
-.loa-answer {
+.loa-source-link:hover,
+.loa-source-link:focus-visible {
+  background: #fff;
+  color: #000;
+}
+
+/* A bullet citing a scroll the player marked FAKE or REAL. */
+.loa-cites-fake {
+  color: #ff4d4d;
+  text-decoration: line-through;
+}
+
+/* The link is a button, which line-through doesn't reach on its own. */
+.loa-cites-fake .loa-source-link {
+  text-decoration: underline line-through;
+}
+
+.loa-cites-real {
+  color: #4dd964;
+}
+
+/* The open scroll, drawn on the pixel-art parchment. The padding keeps
+   text inside the flat part, clear of the curls (top right, bottom left). */
+.loa-bubble {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8% 19% 11% 15%;
+  background: url("./assets/scroll.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  color: #3b2410;
+}
+
+/* Darker red and green so marked bullets read on the parchment. */
+.loa-bubble .loa-cites-fake {
+  color: #b3001b;
+}
+
+.loa-bubble .loa-cites-real {
+  color: #1d6b1d;
+}
+
+.loa-bubble .loa-source-link:hover,
+.loa-bubble .loa-source-link:focus-visible {
+  background: #3b2410;
+  color: #e3a979;
+}
+
+.loa-bubble-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.loa-bubble-buttons .loa-button {
+  font-size: 1.1rem;
+  padding: 2px 12px;
+}
+
+.loa-bubble-text {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  font-size: 1.05rem;
+  line-height: 1.1;
   white-space: pre-wrap;
-  border-top: 1px solid rgba(255, 255, 255, 0.3);
-  padding-top: 10px;
 }
 
-.loa-answer p {
+.loa-submit {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  font-size: 1.2rem;
+  padding: 2px 14px;
+}
+
+/* Top right: essay. */
+.loa-panel--essay {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 18px 18px;
+}
+
+.loa-essay-label {
+  margin: 0 0 8px 24px;
+  font-family: "VT323", monospace;
+  font-size: 1.6rem;
+  font-weight: 400;
+}
+
+.loa-essay {
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 1.2rem;
+  border: 2px solid #fff;
+  /* stacked-pages look from the sketch */
+  box-shadow: 4px 4px 0 -1px #000, 4px 4px 0 0 #fff, 8px 8px 0 -1px #000, 8px 8px 0 0 #fff;
+}
+
+.loa-essay p {
   margin: 0;
+  white-space: pre-wrap; /* keep the essay's paragraph breaks */
+}
+
+.loa-muted {
+  opacity: 0.6;
 }
 
 .loa-error {
   color: #ff6b6b;
 }
 
-@media (max-width: 640px) {
-  .loa-library {
-    aspect-ratio: auto;
-    min-height: 480px;
+/* Bottom: the two characters and their dialog. */
+.loa-panel--intern,
+.loa-panel--scholar {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 8px 18px 0;
+}
+
+.loa-panel--scholar {
+  flex-direction: row-reverse; /* scholar stands at the right edge */
+}
+
+.loa-character {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.loa-name {
+  font-family: "VT323", monospace;
+  font-size: 1.2rem;
+  line-height: 1;
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+
+.loa-person {
+  height: 88px;
+  image-rendering: pixelated;
+}
+
+.loa-dialog {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.loa-dialog-text {
+  margin: 0;
+  font-size: 1.3rem;
+  overflow-y: auto;
+}
+
+.loa-dialog-text p {
+  margin: 0;
+}
+
+/* Dubious parts of a wacky essay (from fake scrolls, or made up). */
+.loa-dubious {
+  color: #ff4d4d;
+}
+
+.loa-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.loa-dialog-text--italic {
+  font-style: italic;
+}
+
+.loa-dialog--advance {
+  cursor: pointer;
+}
+
+/* "Press Enter to continue" under the speaker's line. */
+.loa-next {
+  align-self: flex-end;
+  margin: 0;
+  font-size: 1.15rem;
+  opacity: 0.7;
+}
+
+/* Strip under the panels: lives on the left, skull on the right. */
+.loa-status {
+  grid-area: status;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 18px;
+}
+
+/* The fire slots fill the strip from the left edge up to the skull,
+   evenly spaced, so the last fire lands right beside it. */
+.loa-status {
+  gap: 12px;
+}
+
+.loa-fires {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+}
+
+.loa-fire-slot {
+  width: 24px;
+  height: 32px;
+  display: flex;
+  justify-content: center;
+}
+
+.loa-flame,
+.loa-skull {
+  height: 32px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+/* The fire that's coming next blinks until its 30 seconds are up. */
+.loa-flame--next {
+  animation: loa-blink 1s steps(1) infinite;
+}
+
+@keyframes loa-blink {
+  50% {
+    opacity: 0;
   }
-  .loa-scrolls {
-    grid-template-columns: 1fr;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loa-flame--next {
+    animation: none;
+    opacity: 0.35;
   }
-  .loa-scroll {
-    min-height: 56px;
-  }
+}
+
+/* End of Game covers the whole frame. */
+.loa-game-over {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  background: rgba(0, 0, 0, 0.92);
+}
+
+.loa-button--on {
+  background: #fff;
+  color: #000;
+}
+
+/* Phone held upright: the game is rotated 90° inside this box (see usePhoneRotation). */
+.loa-stage {
+  position: relative;
+  flex: none;
 }

@@ -17,7 +17,7 @@ Then open the local address it prints (usually http://localhost:5173).
 
 How the AI part works
 
-The player presses Play game, sees a round's question ("What is the meaning of life?"), and picks up to 3 scrolls. The browser sends only the round ID and scroll IDs to `/api/argue`. The server looks up the question and those scrolls' text, puts it in a prompt that says "argue only from these", and returns the model's answer. The API key never reaches the browser.
+The player presses Play game, sees a round's question ("What were the perspectives of Plato, Aristotle, and Diogenes?"), and picks up to 3 scrolls. The browser sends only the round ID and scroll IDs to `/api/argue`. The server looks up the question and those scrolls' text, puts it in a prompt that says "argue only from these", and returns the model's answer. The API key never reaches the browser.
 
 - `src/library/scrolls.ts`: the scrolls. Add yours here.
 - `src/library/rounds.ts`: the rounds. Each has a question and the scrolls on its shelf.
