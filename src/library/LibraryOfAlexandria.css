@@ -4,6 +4,9 @@
   background: #000;
   border: 2px solid #fff;
   color: #fff;
+  /* Pixel font everywhere in the game, whatever font the host page uses. */
+  font-family: "VT323", monospace;
+  line-height: 1.2;
   display: flex;
   flex-direction: column;
   padding: 20px;
@@ -101,9 +104,9 @@
 /* Top left: scroll list on the left, speech bubble beside it. */
 .loa-panel--scrolls {
   display: grid;
-  grid-template-columns: 34% 1fr;
-  gap: 14px;
-  padding: 14px 14px 52px 0;
+  grid-template-columns: max-content 1fr; /* list only as wide as its names */
+  gap: 4px;
+  padding: 14px 8px 36px 0; /* room for SUBMIT below the scroll */
 }
 
 .loa-scroll-list {
@@ -137,6 +140,12 @@
 .loa-scroll-link--open {
   background: #fff;
   color: #000;
+}
+
+.loa-scroll-sizer {
+  visibility: hidden;
+  height: 0;
+  overflow: hidden;
 }
 
 .loa-scroll-verdict {
@@ -176,31 +185,33 @@
   color: #4dd964;
 }
 
-/* Speech bubble with a tail pointing down toward the player. */
+/* The open scroll, drawn on the pixel-art parchment. The padding keeps
+   text inside the flat part, clear of the curls (top right, bottom left). */
 .loa-bubble {
   position: relative;
   min-height: 0;
-  margin-bottom: 18px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px 14px;
-  border: 2px solid #fff;
-  border-radius: 18px;
+  padding: 8% 19% 11% 15%;
+  background: url("./assets/scroll.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  color: #3b2410;
 }
 
-.loa-bubble::after {
-  content: "";
-  position: absolute;
-  left: 14px;
-  bottom: -18px;
-  width: 18px;
-  height: 18px;
-  background: #000;
-  border-left: 2px solid #fff;
-  border-bottom: 2px solid #fff;
-  transform: skewY(-35deg);
-  transform-origin: top left;
+/* Darker red and green so marked bullets read on the parchment. */
+.loa-bubble .loa-cites-fake {
+  color: #b3001b;
+}
+
+.loa-bubble .loa-cites-real {
+  color: #1d6b1d;
+}
+
+.loa-bubble .loa-source-link:hover,
+.loa-bubble .loa-source-link:focus-visible {
+  background: #3b2410;
+  color: #e3a979;
 }
 
 .loa-bubble-buttons {
@@ -218,7 +229,8 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  font-size: 0.85rem;
+  font-size: 1.05rem;
+  line-height: 1.1;
   white-space: pre-wrap;
 }
 
@@ -251,7 +263,7 @@
   padding: 12px 14px;
   overflow-y: auto;
   white-space: pre-wrap;
-  font-size: 0.9rem;
+  font-size: 1.2rem;
   border: 2px solid #fff;
   /* stacked-pages look from the sketch */
   box-shadow: 4px 4px 0 -1px #000, 4px 4px 0 0 #fff, 8px 8px 0 -1px #000, 8px 8px 0 0 #fff;
@@ -301,9 +313,7 @@
 
 .loa-person {
   height: 88px;
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2;
+  image-rendering: pixelated;
 }
 
 .loa-dialog {
@@ -318,7 +328,7 @@
 
 .loa-dialog-text {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.3rem;
   overflow-y: auto;
 }
 
@@ -329,6 +339,15 @@
 /* Dubious parts of a wacky essay (from fake scrolls, or made up). */
 .loa-dubious {
   color: #ff4d4d;
+}
+
+.loa-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .loa-dialog-text--italic {
@@ -343,7 +362,7 @@
 .loa-next {
   align-self: flex-end;
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 1.15rem;
   opacity: 0.7;
 }
 
@@ -381,6 +400,24 @@
   fill: none;
   stroke: #fff;
   stroke-width: 2;
+}
+
+/* The fire that's coming next blinks until its 30 seconds are up. */
+.loa-flame--next {
+  animation: loa-blink 1s steps(1) infinite;
+}
+
+@keyframes loa-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loa-flame--next {
+    animation: none;
+    opacity: 0.35;
+  }
 }
 
 /* End of Game covers the whole frame. */

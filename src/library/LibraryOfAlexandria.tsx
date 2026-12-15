@@ -3,6 +3,33 @@ import "./LibraryOfAlexandria.css";
 import { SCROLLS_BY_ID } from "./scrolls";
 import { ROUNDS, type Round } from "./rounds";
 import { DUBIOUS_TAG } from "./prompt";
+import tragosImg from "./assets/tragos.png";
+import tragosTalkImg from "./assets/tragos-talk.png"; // same, mouth open
+
+// Dialog types out one character at a time, this many ms apart.
+const TYPE_SPEED = 30;
+// Tragos's mouth opens or closes every this many typed characters.
+const MOUTH_EVERY = 3;
+
+// Reveals `text` one character at a time; starts over when `text` changes.
+function useTypewriter(text: string) {
+  const [state, setState] = useState({ text, count: 0 });
+  const count = state.text === text ? state.count : 0;
+  const done = count >= text.length;
+
+  useEffect(() => {
+    if (done) return;
+    const id = setTimeout(() => setState({ text, count: count + 1 }), TYPE_SPEED);
+    return () => clearTimeout(id);
+  }, [text, count, done]);
+
+  return {
+    shown: text.slice(0, count),
+    count,
+    done,
+    finish: () => setState({ text, count: text.length }),
+  };
+}
 
 // Where SUBMIT sends the scrolls marked REAL so Claude can write the essay.
 // In dev, vite.config.ts serves this; when deployed, api/argue.ts does.
@@ -264,6 +291,7 @@ function RoundScreen({
 
   const elapsed = startedAt === null ? 0 : Math.max(0, (now - startedAt) / 1000);
   const gameOver = startedAt !== null && !solved && elapsed >= TIME_LIMIT;
+  const clockRunning = startedAt !== null && !solved && !gameOver;
   const fires = 1 + Math.floor(Math.min(elapsed, TIME_LIMIT - 1) / FIRE_INTERVAL);
 
   // Tick once a second while the clock is running.
@@ -296,6 +324,9 @@ function RoundScreen({
   }
 
   const openScroll = openId ? SCROLLS_BY_ID[openId] : null;
+  const widestTitle = round.scrollIds
+    .map((id) => SCROLLS_BY_ID[id]?.title ?? "")
+    .reduce((a, b) => (b.length > a.length ? b : a), "");
   const realIds = shelf.filter((s) => verdicts[s.id] === "real").map((s) => s.id);
   // SUBMIT works as soon as one scroll is marked REAL, even mid-dialog.
   const canSubmit = realIds.length > 0 && !solved && !gameOver && !loading;
@@ -377,6 +408,19 @@ function RoundScreen({
   // Enter moves the conversation on: the next dialog line, Start on the
   // last one, or closing the scholar's "all wrong" reply. The hint under the
   // speaker's line says so. Returns null when there's nothing to move on.
+  // Whatever is being said right now types out; Enter (or a tap) while it
+  // types shows the whole line at once instead of moving on.
+  const speech = line ? line.text : scholarLine;
+  const typing = useTypewriter(speech);
+  const isTyping = speech !== "" && !typing.done;
+  // Tragos flaps his mouth while his line types (not for "Writing...").
+  const tragosTalking = isTyping && (line ? line.speaker === "scholar" : !loading);
+  const mouthOpen = tragosTalking && Math.floor(typing.count / MOUTH_EVERY) % 2 === 0;
+
+  useEffect(() => {
+    new Image().src = tragosTalkImg; // load it before his first line
+  }, []);
+
   const advance: { hint: string; run: () => void } | null = gameOver
     ? null
     : line
@@ -385,9 +429,12 @@ function RoundScreen({
         ? { hint: "Press Enter to continue", run: () => setResult(null) }
         : null;
 
+  const onAdvance = isTyping ? typing.finish : advance?.run;
+  const hint = isTyping ? null : advance?.hint ?? null;
+
   useEffect(() => {
-    if (!advance) return;
-    const run = advance.run;
+    if (!onAdvance) return;
+    const run = onAdvance;
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Enter" || e.repeat) return;
       // Stop Enter from also pressing whatever button has focus.
@@ -419,6 +466,14 @@ function RoundScreen({
               </li>
             );
           })}
+          {/* Invisible widest entry (longest title, marked): keeps the list,
+              and so the scroll beside it, the same width all game long. */}
+          <li className="loa-scroll-sizer" aria-hidden="true">
+            <span className="loa-scroll-link">
+              {widestTitle}
+              <span className="loa-scroll-verdict"> · fake</span>
+            </span>
+          </li>
         </ul>
 
         <div className="loa-bubble" aria-live="polite">
@@ -473,7 +528,7 @@ function RoundScreen({
         <h3 className="loa-essay-label">Essay:</h3>
         <div className="loa-essay" aria-live="polite">
           <p className="loa-muted">“{round.question}”</p>
-          {loading && <p className="loa-muted">The scholar is writing…</p>}
+          {loading && <p className="loa-muted">Tragos is writing…</p>}
           {essayError && <p className="loa-error">{essayError}</p>}
           {essay && (
             <p>
@@ -486,18 +541,21 @@ function RoundScreen({
       {/* ---------- Bottom: the two characters and their dialog ---------- */}
       <CharacterPanel
         side="intern"
-        name="Intern (you)"
+        name="Mathetes (you)"
         line={line?.speaker === "intern" ? line.text : ""}
-        hint={line?.speaker === "intern" ? advance?.hint ?? null : null}
-        onAdvance={advance?.run}
+        shown={typing.shown}
+        hint={line?.speaker === "intern" ? hint : null}
+        onAdvance={onAdvance}
       />
       <CharacterPanel
         side="scholar"
-        name="Scholar"
+        name="Tragos"
+        portrait={mouthOpen ? tragosTalkImg : tragosImg}
         line={scholarLine}
+        shown={typing.shown}
         italic={!line && loading}
-        hint={line?.speaker !== "intern" ? advance?.hint ?? null : null}
-        onAdvance={advance?.run}
+        hint={line?.speaker !== "intern" ? hint : null}
+        onAdvance={onAdvance}
       />
 
       {/* ---------- Below the frame: lives and skull ---------- */}
@@ -507,7 +565,13 @@ function RoundScreen({
               skull; slots not yet burning stay empty. */}
           {Array.from({ length: MAX_FIRES }, (_, i) => (
             <span key={i} className="loa-fire-slot">
-              {i < fires && <Flame />}
+              {i < fires ? (
+                <Flame />
+              ) : (
+                // The next fire flashes while its 30 seconds count down,
+                // then turns solid (the branch above) when they're up.
+                i === fires && clockRunning && <Flame next />
+              )}
             </span>
           ))}
         </div>
@@ -529,14 +593,18 @@ function RoundScreen({
 function CharacterPanel({
   side,
   name,
+  portrait,
   line,
+  shown,
   italic = false,
   hint,
   onAdvance,
 }: {
   side: Speaker;
   name: string;
-  line: string;
+  portrait?: string; // image URL of the character's pixel art; none shows just the name
+  line: string; // the whole line
+  shown: string; // how much of it has typed out so far
   italic?: boolean; // e.g. the scholar's "Writing..." while the essay is made
   hint: string | null; // e.g. "Press Enter to continue"; null shows none
   onAdvance?: () => void; // tapping the line does the same as Enter (phones)
@@ -545,16 +613,21 @@ function CharacterPanel({
     <section className={`loa-panel loa-panel--${side}`} aria-label={name}>
       <div className="loa-character">
         <span className="loa-name">{name}</span>
-        <Person className="loa-person" />
+        {portrait && <img className="loa-person" src={portrait} alt="" />}
       </div>
       {line && (
         <div
-          className={`loa-dialog${hint ? " loa-dialog--advance" : ""}`}
-          aria-live="polite"
-          onClick={hint ? onAdvance : undefined}
+          className={`loa-dialog${onAdvance ? " loa-dialog--advance" : ""}`}
+          onClick={onAdvance}
         >
           <div className="loa-dialog-text">
-            <p className={italic ? "loa-dialog-text--italic" : undefined}>{line}</p>
+            {/* Screen readers get the whole line once; the typing is visual. */}
+            <p className="loa-sr-only" aria-live="polite">
+              {line}
+            </p>
+            <p className={italic ? "loa-dialog-text--italic" : undefined} aria-hidden="true">
+              {shown}
+            </p>
           </div>
           {hint && <p className="loa-next">{hint}</p>}
         </div>
@@ -563,20 +636,12 @@ function CharacterPanel({
   );
 }
 
-// ---------- Placeholder art (swap for pixel art later) ----------
+// ---------- Pixel art ----------
 
-function Person({ className }: { className: string }) {
+// Placeholder fire and skull (swap for pixel art later).
+function Flame({ next = false }: { next?: boolean }) {
   return (
-    <svg className={className} viewBox="0 0 60 70" aria-hidden="true">
-      <circle cx="30" cy="18" r="13" />
-      <path d="M8 70 C10 46 18 36 30 36 C42 36 50 46 52 70" />
-    </svg>
-  );
-}
-
-function Flame() {
-  return (
-    <svg className="loa-flame" viewBox="0 0 30 40" aria-hidden="true">
+    <svg className={`loa-flame${next ? " loa-flame--next" : ""}`} viewBox="0 0 30 40" aria-hidden="true">
       <path d="M15 2 C20 12 28 18 27 28 C26 35 21 39 15 39 C9 39 4 35 3 28 C2 18 10 12 15 2 Z" />
       <path d="M15 18 C18 24 20 28 19 32 C18 35 12 35 11 32 C10 28 13 24 15 18 Z" />
     </svg>
