@@ -5,9 +5,9 @@
 // The browser sends only a round ID and scroll IDs. The question and scroll
 // text are looked up here, so nobody can use your endpoint as a free chatbot.
 import Anthropic from "@anthropic-ai/sdk";
-import { SCROLLS_BY_ID } from "../scrolls";
-import { ROUNDS_BY_ID } from "../rounds";
-import { buildPrompt, MAX_SCROLLS, SYSTEM_PROMPT } from "../prompt";
+import { SCROLLS_BY_ID } from "../scrolls.js";
+import { ROUNDS_BY_ID } from "../rounds.js";
+import { buildPrompt, MAX_SCROLLS, SYSTEM_PROMPT } from "../prompt.js";
 
 const MODEL = "claude-haiku-5-5"; // fast and cheap; fine for short arguments
 // Haiku 5.5 thinks before answering, and thinking counts toward this cap,
