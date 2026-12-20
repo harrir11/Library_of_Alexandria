@@ -1,6 +1,6 @@
 // Vercel serverless function: POST /api/argue
 // Set ANTHROPIC_API_KEY in your Vercel project's Environment Variables.
-import { argue } from "../src/library/server/argue";
+import { argue } from "../src/library/server/argue.js";
 
 export default async function handler(req: any, res: any) {
   if (req.method !== "POST") {
