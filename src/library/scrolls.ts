@@ -78,3 +78,31 @@ export const SCROLLS: Scroll[] = [
 export const SCROLLS_BY_ID: Record<string, Scroll> = Object.fromEntries(
   SCROLLS.map((s) => [s.id, s]),
 );
+
+// A scroll's bullet points: each paragraph of its text, without the leading
+// "-". A first paragraph that isn't a bullet is the scroll's heading and is
+// left out (unless it's the scroll's only paragraph).
+export function scrollBullets(scroll: Scroll): string[] {
+  const paras = scroll.text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const body = paras.length > 1 && !paras[0].startsWith("-") ? paras.slice(1) : paras;
+  return body.map((p) => p.replace(/^-\s*/, ""));
+}
+
+// The scrolls a scroll cites with "source: scroll N".
+export function citedScrollIds(scroll: Scroll): string[] {
+  return [...scroll.text.matchAll(/source:\s*scroll\s+(\d+)/gi)].map((m) => `scroll-${m[1]}`);
+}
+
+// Every bullet point from the given scrolls, then from the scrolls they cite
+// (one step), each listed once.
+export function bulletsWithSources(ids: string[]): string[] {
+  const order: string[] = [];
+  for (const id of ids) if (!order.includes(id)) order.push(id);
+  for (const id of ids) {
+    const scroll = SCROLLS_BY_ID[id];
+    if (!scroll) continue;
+    for (const cited of citedScrollIds(scroll)) if (!order.includes(cited)) order.push(cited);
+  }
+  const bullets = order.flatMap((id) => (SCROLLS_BY_ID[id] ? scrollBullets(SCROLLS_BY_ID[id]) : []));
+  return [...new Set(bullets)];
+}

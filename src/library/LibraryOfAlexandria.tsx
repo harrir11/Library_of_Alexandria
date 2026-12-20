@@ -1,10 +1,14 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import "./LibraryOfAlexandria.css";
-import { SCROLLS_BY_ID } from "./scrolls";
+import { SCROLLS_BY_ID, bulletsWithSources } from "./scrolls";
 import { ROUNDS, type Round } from "./rounds";
 import { DUBIOUS_TAG } from "./prompt";
-import tragosImg from "./assets/tragos.png";
-import tragosTalkImg from "./assets/tragos-talk.png"; // same, mouth open
+import tragosImg from "./assets/bust.png";
+import mathetesImg from "./assets/mathetes.png";
+import mathetesTalkImg from "./assets/mathetes-talk.png"; // same, mouth open
+import mathetesScaredImg from "./assets/mathetes-scared.png"; // wide eyes
+import mathetesScaredTalkImg from "./assets/mathetes-scared-talk.png"; // wide eyes, mouth open
+import tragosTalkImg from "./assets/bust-talk.png"; // same, mouth open
 
 // Dialog types out one character at a time, this many ms apart.
 const TYPE_SPEED = 30;
@@ -53,17 +57,23 @@ type Speaker = "scholar" | "intern";
 
 // Opening conversation. Each press of Next shows the following line
 // in the speaker's box (Intern bottom left, Scholar bottom right).
+// The line marked startsFire is when the first fire appears.
 // The line marked givesScrolls is when the scholar's starting scrolls
 // land in the player's inventory.
-const OPENING_DIALOG: { speaker: Speaker; text: string; givesScrolls?: boolean }[] = [
+// A line marked scared shows Mathetes with wide, panicked eyes.
+const OPENING_DIALOG: {
+  speaker: Speaker;
+  text: string;
+  givesScrolls?: boolean;
+  startsFire?: boolean;
+  scared?: boolean;
+}[] = [
   { speaker: "scholar", text: "Hello young man! Welcome to your first day at the Library of Alexandria!" },
   { speaker: "intern", text: "Erm… thanks so much. Have you noticed-" },
-  { speaker: "scholar", text: "I know it’s only your first day, but I have papers to write!! I need you to fact check some scrolls for me-" },
+  { speaker: "scholar", text: "I know it’s only your first day, but I have papers to write!! I need you to fact check some scrolls for me-", startsFire: true },
   { speaker: "intern", text: "Um, sir-" },
   { speaker: "scholar", text: "Don’t interrupt me! Here are three scrolls to begin with. Check the scrolls and tell me if they’re good sources.", givesScrolls: true },
-  { speaker: "intern", text: "Sir, I think the library is on fire…" },
-  { speaker: "scholar", text: "What? Why would I care?" },
-  { speaker: "intern", text: "…OSHA?" },
+  { speaker: "intern", text: "Sir, I think the library is on fire…", scared: true },
   { speaker: "scholar", text: "Ugh, don’t waste my time. If you’re so scared about it, that’ll motivate you to work faster. Off to it!!" },
 ];
 type Verdict = "real" | "fake";
@@ -162,6 +172,10 @@ function EssayText({ text }: { text: string }) {
 // clash with the portfolio's styles.
 export default function LibraryOfAlexandria() {
   const [screen, setScreen] = useState<Screen>("title");
+  // Whether SUBMIT asks Claude to write the essay. Off by default: the essay
+  // is then just the bullet points from the scrolls marked REAL and the
+  // scrolls they cite. Kept across Try again.
+  const [aiOn, setAiOn] = useState(false);
   // Bumped by Try again; remounting RoundScreen resets the round.
   const [attempt, setAttempt] = useState(0);
   const rotation = usePhoneRotation();
@@ -181,6 +195,8 @@ export default function LibraryOfAlexandria() {
           round={ROUNDS[0]}
           skipDialog={attempt > 0}
           onTryAgain={() => setAttempt((a) => a + 1)}
+          aiOn={aiOn}
+          onToggleAi={() => setAiOn((on) => !on)}
         />
       )}
     </div>
@@ -264,10 +280,14 @@ function RoundScreen({
   round,
   skipDialog,
   onTryAgain,
+  aiOn,
+  onToggleAi,
 }: {
   round: Round;
   skipDialog: boolean; // Try again starts right where the player pressed Start
   onTryAgain: () => void;
+  aiOn: boolean; // whether SUBMIT asks Claude for the essay
+  onToggleAi: () => void;
 }) {
 
   const [openId, setOpenId] = useState<string | null>(null);
@@ -292,7 +312,10 @@ function RoundScreen({
   const elapsed = startedAt === null ? 0 : Math.max(0, (now - startedAt) / 1000);
   const gameOver = startedAt !== null && !solved && elapsed >= TIME_LIMIT;
   const clockRunning = startedAt !== null && !solved && !gameOver;
-  const fires = 1 + Math.floor(Math.min(elapsed, TIME_LIMIT - 1) / FIRE_INTERVAL);
+  // No fire until the dialog reaches the startsFire line; one more every
+  // FIRE_INTERVAL seconds once the clock is running.
+  const fireLit = lineIndex >= OPENING_DIALOG.findIndex((l) => l.startsFire);
+  const fires = fireLit ? 1 + Math.floor(Math.min(elapsed, TIME_LIMIT - 1) / FIRE_INTERVAL) : 0;
 
   // Tick once a second while the clock is running.
   useEffect(() => {
@@ -321,6 +344,16 @@ function RoundScreen({
       setResult(null);
     }
     setLineIndex((i) => i + 1);
+  }
+
+  // Shift during the opening dialog skips the rest of it and starts the
+  // game, as if Enter had been pressed through every remaining line.
+  function skipOpening() {
+    setStartedAt(Date.now());
+    setNow(Date.now());
+    setVerdicts({});
+    setResult(null);
+    setLineIndex(OPENING_DIALOG.length);
   }
 
   const openScroll = openId ? SCROLLS_BY_ID[openId] : null;
@@ -369,6 +402,14 @@ function RoundScreen({
     }
     const key = new Set(round.realScrollIds);
     const correct = realIds.length === key.size && realIds.every((id) => key.has(id));
+    // AI off: the essay is the bullet points, and the verdict comes at once.
+    if (!aiOn) {
+      setEssayError("");
+      setEssay(bulletsWithSources(realIds).map((b) => `- ${b}`).join("\n\n"));
+      setResult(correct ? "correct" : "wrong");
+      if (correct) setSolved(true);
+      return;
+    }
     // The scholar's verdict waits until the essay is done; until then the
     // scholar's box shows "Writing...".
     setResult(null);
@@ -413,18 +454,33 @@ function RoundScreen({
   const speech = line ? line.text : scholarLine;
   const typing = useTypewriter(speech);
   const isTyping = speech !== "" && !typing.done;
-  // Tragos flaps his mouth while his line types (not for "Writing...").
-  const tragosTalking = isTyping && (line ? line.speaker === "scholar" : !loading);
-  const mouthOpen = tragosTalking && Math.floor(typing.count / MOUTH_EVERY) % 2 === 0;
+  // The speaker flaps his mouth while his line types (not for "Writing...").
+  const talker: Speaker | null = !isTyping
+    ? null
+    : line
+      ? line.speaker
+      : loading
+        ? null
+        : "scholar";
+  const mouthOpen = Math.floor(typing.count / MOUTH_EVERY) % 2 === 0;
 
   useEffect(() => {
-    new Image().src = tragosTalkImg; // load it before his first line
+    // Load the open-mouth frames before anyone speaks.
+    new Image().src = tragosTalkImg;
+    new Image().src = mathetesTalkImg;
+    new Image().src = mathetesScaredImg;
+    new Image().src = mathetesScaredTalkImg;
   }, []);
 
   const advance: { hint: string; run: () => void } | null = gameOver
     ? null
     : line
-      ? { hint: isLastLine ? "Press Enter to start" : "Press Enter to continue", run: nextLine }
+      ? {
+          hint: isLastLine
+            ? "Press Enter to start · Shift to skip"
+            : "Press Enter to continue · Shift to skip",
+          run: nextLine,
+        }
       : result === "wrong"
         ? { hint: "Press Enter to continue", run: () => setResult(null) }
         : null;
@@ -436,6 +492,10 @@ function RoundScreen({
     if (!onAdvance) return;
     const run = onAdvance;
     function onKey(e: KeyboardEvent) {
+      if (e.key === "Shift" && !e.repeat && line && !gameOver) {
+        skipOpening();
+        return;
+      }
       if (e.key !== "Enter" || e.repeat) return;
       // Stop Enter from also pressing whatever button has focus.
       e.preventDefault();
@@ -525,7 +585,18 @@ function RoundScreen({
 
       {/* ---------- Top right: essay ---------- */}
       <section className="loa-panel loa-panel--essay" aria-label="Essay">
-        <h3 className="loa-essay-label">Essay:</h3>
+        <div className="loa-essay-header">
+          <h3 className="loa-essay-label">Essay:</h3>
+          <button
+            type="button"
+            className={`loa-button loa-ai-toggle${aiOn ? " loa-button--on" : ""}`}
+            role="switch"
+            aria-checked={aiOn}
+            onClick={onToggleAi}
+          >
+            AI: {aiOn ? "ON" : "OFF"}
+          </button>
+        </div>
         <div className="loa-essay" aria-live="polite">
           <p className="loa-muted">“{round.question}”</p>
           {loading && <p className="loa-muted">Tragos is writing…</p>}
@@ -542,6 +613,15 @@ function RoundScreen({
       <CharacterPanel
         side="intern"
         name="Mathetes (you)"
+        portrait={
+          line?.scared
+            ? talker === "intern" && mouthOpen
+              ? mathetesScaredTalkImg
+              : mathetesScaredImg
+            : talker === "intern" && mouthOpen
+              ? mathetesTalkImg
+              : mathetesImg
+        }
         line={line?.speaker === "intern" ? line.text : ""}
         shown={typing.shown}
         hint={line?.speaker === "intern" ? hint : null}
@@ -550,7 +630,7 @@ function RoundScreen({
       <CharacterPanel
         side="scholar"
         name="Tragos"
-        portrait={mouthOpen ? tragosTalkImg : tragosImg}
+        portrait={talker === "scholar" && mouthOpen ? tragosTalkImg : tragosImg}
         line={scholarLine}
         shown={typing.shown}
         italic={!line && loading}
@@ -613,7 +693,7 @@ function CharacterPanel({
     <section className={`loa-panel loa-panel--${side}`} aria-label={name}>
       <div className="loa-character">
         <span className="loa-name">{name}</span>
-        {portrait && <img className="loa-person" src={portrait} alt="" />}
+        {portrait && <img className={`loa-person loa-person--${side}`} src={portrait} alt="" />}
       </div>
       {line && (
         <div
