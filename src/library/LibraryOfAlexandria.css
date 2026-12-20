@@ -1,9 +1,11 @@
 .loa-library {
+  /* The game's one colour, matching Mathetes and the parchment. */
+  --loa-tan: #d69f65;
   width: min(960px, 100%);
   aspect-ratio: 16 / 10;
   background: #000;
-  border: 2px solid #fff;
-  color: #fff;
+  border: 2px solid var(--loa-tan);
+  color: var(--loa-tan);
   /* Pixel font everywhere in the game, whatever font the host page uses. */
   font-family: "VT323", monospace;
   line-height: 1.2;
@@ -39,8 +41,8 @@
 
 .loa-button {
   background: #000;
-  color: #fff;
-  border: 1px solid #fff;
+  color: var(--loa-tan);
+  border: 1px solid var(--loa-tan);
   font: inherit;
   cursor: pointer;
 }
@@ -59,7 +61,7 @@
 
 .loa-button:not(:disabled):hover,
 .loa-button:focus-visible {
-  background: #fff;
+  background: var(--loa-tan);
   color: #000;
 }
 
@@ -76,7 +78,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: minmax(0, 3fr) minmax(0, 1.3fr) auto;
+  grid-template-rows: minmax(0, 3fr) minmax(0, 1.6fr) auto; /* taller character boxes */
   grid-template-areas:
     "scrolls essay"
     "player  scholar"
@@ -87,8 +89,8 @@
 .loa-panel {
   position: relative;
   min-height: 0;
-  border-right: 1px solid #fff;
-  border-bottom: 1px solid #fff;
+  border-right: 1px solid var(--loa-tan);
+  border-bottom: 1px solid var(--loa-tan);
 }
 
 .loa-panel--essay,
@@ -116,8 +118,8 @@
   align-self: start;
   max-height: 70%;
   overflow-y: auto;
-  border-right: 1px solid #fff;
-  border-bottom: 1px solid #fff;
+  border-right: 1px solid var(--loa-tan);
+  border-bottom: 1px solid var(--loa-tan);
 }
 
 .loa-scroll-link {
@@ -126,7 +128,7 @@
   padding: 2px 4px;
   background: none;
   border: none;
-  color: #fff;
+  color: var(--loa-tan);
   font-family: "VT323", monospace;
   font-size: 1.35rem;
   line-height: 1.2;
@@ -138,7 +140,7 @@
 .loa-scroll-link:hover,
 .loa-scroll-link:focus-visible,
 .loa-scroll-link--open {
-  background: #fff;
+  background: var(--loa-tan);
   color: #000;
 }
 
@@ -166,7 +168,7 @@
 
 .loa-source-link:hover,
 .loa-source-link:focus-visible {
-  background: #fff;
+  background: var(--loa-tan);
   color: #000;
 }
 
@@ -211,7 +213,7 @@
 .loa-bubble .loa-source-link:hover,
 .loa-bubble .loa-source-link:focus-visible {
   background: #3b2410;
-  color: #e3a979;
+  color: var(--loa-tan);
 }
 
 .loa-bubble-buttons {
@@ -249,6 +251,19 @@
   padding: 10px 18px 18px;
 }
 
+/* "Essay:" with the AI on/off switch beside it. */
+.loa-essay-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.loa-ai-toggle {
+  font-size: 1.1rem;
+  padding: 2px 10px;
+}
+
 .loa-essay-label {
   margin: 0 0 8px 24px;
   font-family: "VT323", monospace;
@@ -264,9 +279,9 @@
   overflow-y: auto;
   white-space: pre-wrap;
   font-size: 1.2rem;
-  border: 2px solid #fff;
+  border: 2px solid var(--loa-tan);
   /* stacked-pages look from the sketch */
-  box-shadow: 4px 4px 0 -1px #000, 4px 4px 0 0 #fff, 8px 8px 0 -1px #000, 8px 8px 0 0 #fff;
+  box-shadow: 4px 4px 0 -1px #000, 4px 4px 0 0 var(--loa-tan), 8px 8px 0 -1px #000, 8px 8px 0 0 var(--loa-tan);
 }
 
 .loa-essay p {
@@ -314,6 +329,26 @@
 .loa-person {
   height: 88px;
   image-rendering: pixelated;
+}
+
+/* Both characters are tall, narrow figures, so they are drawn bigger; their
+   panels trim their top spacing so the names clear the panels' top line. */
+.loa-person--scholar {
+  height: 147px;
+}
+
+.loa-person--intern {
+  height: 129px;
+}
+
+.loa-panel--intern,
+.loa-panel--scholar {
+  padding-top: 2px;
+}
+
+.loa-panel--intern .loa-name,
+.loa-panel--scholar .loa-name {
+  margin-bottom: 0;
 }
 
 .loa-dialog {
@@ -398,7 +433,7 @@
 .loa-skull {
   height: 32px;
   fill: none;
-  stroke: #fff;
+  stroke: var(--loa-tan);
   stroke-width: 2;
 }
 
@@ -434,7 +469,7 @@
 }
 
 .loa-button--on {
-  background: #fff;
+  background: var(--loa-tan);
   color: #000;
 }
 
