@@ -73,7 +73,7 @@ const OPENING_DIALOG: {
   { speaker: "scholar", text: "I know it’s only your first day, but I have papers to write!! I need you to fact check some scrolls for me-", startsFire: true },
   { speaker: "intern", text: "Um, sir-" },
   { speaker: "scholar", text: "Don’t interrupt me! Here are three scrolls to begin with. Check the scrolls and tell me if they’re good sources.", givesScrolls: true },
-  { speaker: "intern", text: "Sir, I think the library is on fire…" },
+  { speaker: "intern", text: "Sir, I think the library is on fire…", scared: true },
   { speaker: "scholar", text: "Ugh, don’t waste my time. If you’re so scared about it, that’ll motivate you to work faster. Off to it!!" },
 ];
 type Verdict = "real" | "fake";
