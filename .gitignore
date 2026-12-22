@@ -4,3 +4,11 @@ dist
 .DS_Store
 .env
 .env.local
+
+# RAG pipeline: the embeddings cache can be rebuilt with npm run rag:embed
+# (the search index in src/library/rag/ already holds the same vectors).
+RAG_code/data/embeddings/
+# Copyrighted translations: kept out of this public repo. Add them locally
+# (see README) or swap in public-domain translations.
+old_source_texts/99036947.pdf
+old_source_texts/Plato The Republic (Cambridge, Tom Griffith).pdf

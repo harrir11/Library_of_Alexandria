@@ -39,3 +39,18 @@ import LibraryOfAlexandria from "./library/LibraryOfAlexandria";
 
 <LibraryOfAlexandria />
 ```
+
+## The RAG pipeline ("See how it works")
+
+After "Skip Timed Challenge", the story ends on the RAG steps and a "See how it works" page: the source PDFs on the left, and a search over all of them on the right. The pipeline that builds the search lives in `RAG_code/`:
+
+```
+npm run rag:clean   # Load + Clean: PDFs in old_source_texts/ → RAG_code/data/cleaned/
+npm run rag:chunk   # Chunk: → RAG_code/data/chunks/
+npm run rag:embed   # Embed with Voyage AI (needs VOYAGE_API_KEY) → RAG_code/data/embeddings/
+npm run rag:store   # Store: → the search index in src/library/rag/
+```
+
+Each search runs through `/api/search` (`src/library/server/search.ts`): Claude processes the question into one search per person or topic (`process-query.ts`, needs `ANTHROPIC_API_KEY`), then Voyage embeds each one and the closest passages are returned. Set `VOYAGE_API_KEY` and `ANTHROPIC_API_KEY` in `.env` locally and in the Vercel project when deployed.
+
+Two of the source PDFs are copyrighted translations and aren't in the repo: `old_source_texts/99036947.pdf` (Aristotle, *Nicomachean Ethics*, trans. Roger Crisp, Cambridge 2000) and `old_source_texts/Plato The Republic (Cambridge, Tom Griffith).pdf`. Add your own copies under those names before building, or swap in public-domain translations and rerun the pipeline.
