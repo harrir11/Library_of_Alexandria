@@ -201,8 +201,17 @@ export default function LibraryOfAlexandria() {
       aria-label="Library of Alexandria game"
       style={rotation?.gameStyle}
     >
+      {/* Every screen but the title has Back in its top left corner. Back
+          to the title leaves the round; Play game starts it afresh. */}
+      {screen !== "title" && (
+        <div className="loa-topbar">
+          <button type="button" className="loa-button loa-back" onClick={() => setScreen("title")}>
+            ← Back
+          </button>
+        </div>
+      )}
       {screen === "title" ? (
-        <TitleScreen onPlay={() => setScreen("round")} />
+        <TitleScreen onPlay={() => setScreen("round")} onResearch={() => setScreen("rag")} />
       ) : screen === "story" ? (
         <StoryScreen onSeeHowItWorks={() => setScreen("rag")} />
       ) : screen === "rag" ? (
@@ -274,13 +283,23 @@ function usePhoneRotation(): { stageStyle: CSSProperties; gameStyle: CSSProperti
   };
 }
 
-function TitleScreen({ onPlay }: { onPlay: () => void }) {
+// "Research with RAG" skips the game and the story, straight to the search.
+function TitleScreen({ onPlay, onResearch }: { onPlay: () => void; onResearch: () => void }) {
   return (
     <div className="loa-title-screen">
       <h2 className="loa-title">Library of Alexandria</h2>
-      <button type="button" className="loa-button loa-play" onClick={onPlay}>
-        Play game
-      </button>
+      <div className="loa-title-buttons">
+        <button type="button" className="loa-button loa-play" onClick={onPlay}>
+          Part I: Play game
+        </button>
+        <button type="button" className="loa-button loa-play" onClick={onResearch}>
+          Part II: Research with RAG
+        </button>
+      </div>
+      <p className="loa-muted loa-title-note">
+        Note: In the game, the player chooses sources to feed into the LLM. In the Research with RAG section, the
+        player asks questions, and it retrieves portions of text as evidence. The game will eventually lead the user to the RAG portion.
+      </p>
     </div>
   );
 }

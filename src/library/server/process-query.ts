@@ -15,7 +15,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { jsonSchemaOutputFormat } from "@anthropic-ai/sdk/helpers/json-schema";
 
 const MODEL = "claude-haiku-5-5"; // quick and cheap, like the scholar's essays
-const MAX_SUB_QUERIES = 4;
+export const MAX_SUB_QUERIES = 4;
 
 export type SubQuery = {
   query: string;

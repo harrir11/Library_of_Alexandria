@@ -37,6 +37,55 @@
   text-align: center;
 }
 
+.loa-title-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* The note sits at the foot of the screen. Auto margins above the title
+   and above the note share the spare height, keeping the title and
+   buttons near the middle. */
+.loa-title-screen > .loa-title {
+  margin-top: auto;
+}
+
+/* At the foot of the title screen. */
+.loa-title-note {
+  margin: 0;
+  margin-top: auto;
+  max-width: 60ch;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* ---------- Back bar (every screen but the title) ---------- */
+
+/* A strip along the top of the frame, edge to edge, so Back covers
+   nothing: the round and the search page start below it. */
+.loa-topbar {
+  flex: none;
+  display: flex;
+  margin: -20px -20px 0;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--loa-tan);
+}
+
+.loa-button.loa-back {
+  padding: 0 10px;
+  font-size: 1.05rem;
+}
+
+.loa-topbar + .loa-round,
+.loa-topbar + .loa-rag {
+  margin-top: 0;
+}
+
+.loa-topbar + .loa-story {
+  margin-top: 8px;
+}
+
 /* ---------- Story (after Skip Timed Challenge) ---------- */
 
 .loa-story {
@@ -201,6 +250,115 @@
   font-size: 1.15rem;
   font-weight: 400;
   border-bottom: 1px solid var(--loa-tan);
+}
+
+/* A search under a "Search 1: ..." heading, smaller than the step headings. */
+.loa-rag-subheading {
+  font-size: 1.05rem;
+  border-bottom-style: dotted;
+}
+
+/* The Process step: Claude's searches, for the reader to edit. */
+.loa-rag-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.loa-rag-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.loa-rag-edit-label {
+  font-size: 1.05rem;
+}
+
+.loa-rag-edit-people {
+  opacity: 0.6;
+}
+
+.loa-rag-edit-row {
+  display: flex;
+  gap: 6px;
+}
+
+.loa-rag-edit-input {
+  min-width: 0;
+  font-size: 1.1rem;
+}
+
+.loa-rag-edit-remove {
+  padding: 0 10px;
+}
+
+.loa-rag-edit-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* After rerank / Similarity only. */
+.loa-rag-toggle {
+  display: flex;
+  border: 1px solid var(--loa-tan);
+}
+
+.loa-rag-generate {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* Augment: the prompt, folded away until asked for. */
+.loa-rag-prompt summary {
+  cursor: pointer;
+  font-size: 1.05rem;
+}
+
+.loa-rag-prompt-label {
+  margin-top: 6px !important;
+  font-size: 1rem;
+  opacity: 0.75;
+}
+
+.loa-rag-prompt-text {
+  padding: 4px 8px;
+  border-left: 1px solid var(--loa-tan);
+  font-size: 0.95rem;
+  line-height: 1.15;
+  white-space: pre-wrap;
+}
+
+.loa-rag-prompt-passage {
+  max-height: 7.5em;
+  overflow-y: auto;
+}
+
+/* Generate: the answer, and its citation numbers. */
+.loa-rag-answer {
+  font-size: 1.15rem;
+  line-height: 1.25;
+  white-space: pre-wrap;
+}
+
+.loa-rag-cite {
+  margin: 0 1px;
+  padding: 0 3px;
+  vertical-align: super;
+  background: #000;
+  color: var(--loa-tan);
+  border: 1px solid var(--loa-tan);
+  font-family: "VT323", monospace;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.loa-rag-cite:hover,
+.loa-rag-cite:focus-visible {
+  background: var(--loa-tan);
+  color: #000;
 }
 
 /* One passage the search found; clicking it opens its page on the left. */
