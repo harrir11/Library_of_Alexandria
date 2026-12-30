@@ -8,7 +8,7 @@
 //                                product with a query vector of length 1 is
 //                                their cosine similarity
 //
-// 1,593 vectors of 1,024 numbers is about 6.5 MB, small enough to search in
+// 1,546 vectors of 1,024 numbers is about 6.3 MB, small enough to search in
 // memory in a few milliseconds, so there's no vector database to run.
 //
 // Run with: npm run rag:store (after npm run rag:embed)

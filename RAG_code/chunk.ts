@@ -24,8 +24,8 @@ export type Chunk = {
   title: string;
   author: string;
   translator: string;
-  book: string | null; // e.g. "Book 2"
-  section: string | null; // e.g. "Chapter 7" or "Life of Thales"
+  book: string | null; // e.g. "Book II"
+  section: string | null; // e.g. "Chapter IV" or "Life of Thales"
   pageStart: number; // PDF pages the chunk's text comes from
   pageEnd: number;
   text: string; // starts with the overlap from the previous chunk, if any
@@ -34,10 +34,10 @@ export type Chunk = {
 
 // "Book I", "BOOK II.", "Book 10"
 const BOOK = /^book [ivxlc\d]+\.?$/i;
-// "Chapter 7" (Nicomachean Ethics), "LIFE OF THALES." or "INTRODUCTION."
+// "Chapter IV." (Nicomachean Ethics), "LIFE OF THALES." or "INTRODUCTION."
 // (Diogenes). Diogenes' letter titles, such as "THALES TO SOLON.", stay in
 // the text: they say who wrote the letter that follows.
-const SECTION = /^(?:chapter \d+|LIFE OF .+|INTRODUCTION\.?)$/i;
+const SECTION = /^(?:chapter [ivxlc\d]+\.?|LIFE OF .+|INTRODUCTION\.?)$/i;
 
 // A piece of a paragraph: the whole paragraph, or a run of its sentences.
 type Unit = {
