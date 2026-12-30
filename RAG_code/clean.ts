@@ -57,7 +57,8 @@ export function cleanLines(source: Source, pages: Page[]): CleanLine[] {
   let prevEndedShort = true;
 
   for (const page of inRange) {
-    const { left, right, spacing } = pageLayout(page.lines, bodySize);
+    const { left: guessedLeft, right, spacing } = pageLayout(page.lines, bodySize);
+    const left = source.leftEdge ?? guessedLeft;
     let prevKept: Line | null = null;
 
     for (const line of page.lines) {

@@ -28,6 +28,11 @@ export type Source = {
   // start of lines ("b refused to accept").
   scanned?: boolean;
 
+  // The x of the text's left edge, in points, for a book where it is the same
+  // on every page. Without it clean.ts works the edge out page by page, which
+  // goes wrong on pages of short dialogue: most lines there are indented.
+  leftEdge?: number;
+
   // Footnote references written in brackets in the text, such as "Magi,[1]".
   bracketNotes?: boolean;
 };
@@ -44,35 +49,29 @@ export const SOURCES: Source[] = [
   },
   {
     id: "aristotle-nicomachean-ethics-book-1",
-    file: "99036947.pdf",
+    file: "nicomachean-ethics-chase.pdf",
     title: "Nicomachean Ethics (Book I)",
     author: "Aristotle",
-    translator: "Roger Crisp",
-    start: { page: 4 },
-    end: { page: 23 },
-    // Running headers: "Nicomachean Ethics" on odd pages, "Book I" on even.
-    dropLines: [/^Nicomachean Ethics$/, /^Book I$/],
-    // This PDF's font puts "Æ" for the "fi" ligature, "Ø" for "fl" and
-    // "±" for the en dash ("inÆnite", "conØict", "1961±").
-    charMap: { "Æ": "fi", "Ø": "fl", "±": "–" },
+    translator: "D. P. Chase",
+    // Book I only: after the editor's introduction, and up to Book II, which
+    // starts on page 25.
+    start: { page: 14, line: /^BOOK I$/ },
+    end: { page: 24 },
+    leftEdge: 33.7,
+    bracketNotes: true,
   },
   {
     id: "plato-republic",
-    file: "Plato The Republic (Cambridge, Tom Griffith).pdf",
+    file: "republic-jowett.pdf",
     title: "The Republic",
     author: "Plato",
-    translator: "Tom Griffith",
-    // Book 1 to the end of Book 10; the editor's introduction comes before
-    // it and the glossary and index after.
-    start: { page: 49, line: /^Book I/ },
-    end: { page: 389 },
-    dropLines: [
-      /The Republic$/, // running header: "Socrates, Glaucon The Republic"
-      /^Book \S+ \S+\s*[-–—~]/, // running header: "Book 1 335c-336e Polemarchus, Socrates"
-      // Running header with the speakers only, when the scan lost the rest.
-      /^(?:(?:Socrates|Glaucon|Adeimantus|Polemarchus|Thrasymachus|Cephalus|Cleitophon)(?:,\s*|\s*$))+$/,
-    ],
-    scanned: true,
+    translator: "Benjamin Jowett",
+    // Book I to the end of Book X, skipping Jowett's long introduction (it
+    // retells each book, so searches would find it instead of Plato) and
+    // Project Gutenberg's notes and licence.
+    start: { page: 103, line: /^BOOK I\.$/ },
+    end: { page: 282, line: /^Transcriber’s Notes$/ },
+    leftEdge: 33.7,
   },
   {
     id: "diogenes-laertius-lives",

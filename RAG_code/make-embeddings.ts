@@ -4,7 +4,7 @@
 // chunk ({ id, hash, embedding }), joined to its chunk by id.
 //
 // Each chunk is embedded with a line in front saying where it comes from
-// ("Plato, The Republic, translated by Tom Griffith. Book 2."), so a search
+// ("Plato, The Republic, translated by Benjamin Jowett. Book II."), so a search
 // for what Plato said can find a passage that never names him.
 //
 // Embeddings already made from the same text with the same model are kept
