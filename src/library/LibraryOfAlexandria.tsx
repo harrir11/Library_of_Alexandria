@@ -94,7 +94,7 @@ const STORY_PAGES: { text: string; steps?: string[] }[] = [
 
 // What the scholar says after SUBMIT.
 const SCHOLAR_CORRECT =
-  "Nice work! I always knew I was genius. I suppose it is getting a little toasty. You can go";
+  "Nice work! I always knew I was genius. I suppose it is getting a little toasty. You can go!";
 const SCHOLAR_WRONG =
   "Wait... I gave this to my friend and he said it was all wrong!! Do you want everyone to think I’m stupid, boy? Back to your scrolls!!!";
 
@@ -377,7 +377,7 @@ function RoundScreen({
   onTryAgain: () => void;
   aiOn: boolean; // whether SUBMIT asks Claude for the essay
   onToggleAi: () => void;
-  onSkipChallenge: () => void; // leaves the round for the RAG story
+  onSkipChallenge: () => void; // leaves the round for the RAG story (also Next after winning)
 }) {
 
   const [openId, setOpenId] = useState<string | null>(null);
@@ -750,6 +750,16 @@ function RoundScreen({
         </div>
         <Skull />
       </div>
+
+      {/* Won: once Tragos has finished his line, a Next button leads to part II. */}
+      {solved && result === "correct" && !isTyping && (
+        <div className="loa-game-over" role="alertdialog" aria-label="You won">
+          <h2 className="loa-title loa-win-title">Congratulations! Click next to go to part II</h2>
+          <button type="button" className="loa-button loa-play" onClick={onSkipChallenge} autoFocus>
+            Next
+          </button>
+        </div>
+      )}
 
       {gameOver && (
         <div className="loa-game-over" role="alertdialog" aria-label="End of Game">
