@@ -847,3 +847,10 @@
   position: relative;
   flex: none;
 }
+
+/* The win message is a sentence, so it wraps instead of running edge to edge. */
+.loa-win-title {
+  max-width: 22ch;
+  padding: 0 16px;
+  line-height: 1.1;
+}
