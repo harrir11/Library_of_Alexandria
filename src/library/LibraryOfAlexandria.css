@@ -37,6 +37,370 @@
   text-align: center;
 }
 
+.loa-title-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* The note sits at the foot of the screen. Auto margins above the title
+   and above the note share the spare height, keeping the title and
+   buttons near the middle. */
+.loa-title-screen > .loa-title {
+  margin-top: auto;
+}
+
+/* At the foot of the title screen. */
+.loa-title-note {
+  margin: 0;
+  margin-top: auto;
+  max-width: 60ch;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* ---------- Back bar (every screen but the title) ---------- */
+
+/* A strip along the top of the frame, edge to edge, so Back covers
+   nothing: the round and the search page start below it. */
+.loa-topbar {
+  flex: none;
+  display: flex;
+  margin: -20px -20px 0;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--loa-tan);
+}
+
+.loa-button.loa-back {
+  padding: 0 10px;
+  font-size: 1.05rem;
+}
+
+.loa-topbar + .loa-round,
+.loa-topbar + .loa-rag {
+  margin-top: 0;
+}
+
+.loa-topbar + .loa-story {
+  margin-top: 8px;
+}
+
+/* ---------- Story (after Skip Timed Challenge) ---------- */
+
+.loa-story {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 60px;
+}
+
+.loa-story-text {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.loa-story-steps {
+  margin: 0;
+  padding-left: 1.5em;
+  columns: 2;
+  font-size: 1.7rem;
+}
+
+.loa-story-cta {
+  align-self: flex-start;
+}
+
+/* ---------- See how it works (RAG demo) ---------- */
+
+/* Source PDFs on the left, the search on the right, edge to edge in the frame. */
+.loa-rag {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: -20px;
+}
+
+.loa-rag-sources {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--loa-tan);
+}
+
+.loa-rag-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--loa-tan);
+}
+
+.loa-rag-tab {
+  flex: 1;
+  padding: 4px 6px;
+  background: #000;
+  color: var(--loa-tan);
+  border: none;
+  border-right: 1px solid var(--loa-tan);
+  font-family: "VT323", monospace;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.loa-rag-tab:last-child {
+  border-right: none;
+}
+
+.loa-rag-tab:hover,
+.loa-rag-tab:focus-visible,
+.loa-rag-tab--on {
+  background: var(--loa-tan);
+  color: #000;
+}
+
+/* The browser's own PDF viewer. */
+.loa-rag-pdf {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: none;
+  background: #fff;
+}
+
+.loa-rag-search {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.loa-rag-heading {
+  margin: 0;
+  font-family: "VT323", monospace;
+  font-size: 1.6rem;
+  font-weight: 400;
+}
+
+.loa-rag-form {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.loa-rag-question {
+  flex: 1;
+  resize: none;
+  padding: 6px 8px;
+  background: #000;
+  color: var(--loa-tan);
+  border: 1px solid var(--loa-tan);
+  font-family: "VT323", monospace;
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+
+.loa-rag-question:focus-visible {
+  outline: 2px solid var(--loa-tan);
+  outline-offset: 1px;
+}
+
+.loa-rag-hint {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.loa-rag-results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.loa-rag-results p {
+  margin: 0;
+}
+
+/* What the Process step made of the question. */
+.loa-rag-process {
+  font-size: 1.05rem;
+}
+
+.loa-rag-note {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+/* One processed search and the passages it found. */
+.loa-rag-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.loa-rag-group-heading {
+  margin: 4px 0 0;
+  font-family: "VT323", monospace;
+  font-size: 1.15rem;
+  font-weight: 400;
+  border-bottom: 1px solid var(--loa-tan);
+}
+
+/* A search under a "Search 1: ..." heading, smaller than the step headings. */
+.loa-rag-subheading {
+  font-size: 1.05rem;
+  border-bottom-style: dotted;
+}
+
+/* The Process step: Claude's searches, for the reader to edit. */
+.loa-rag-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.loa-rag-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.loa-rag-edit-label {
+  font-size: 1.05rem;
+}
+
+.loa-rag-edit-people {
+  opacity: 0.6;
+}
+
+.loa-rag-edit-row {
+  display: flex;
+  gap: 6px;
+}
+
+.loa-rag-edit-input {
+  min-width: 0;
+  font-size: 1.1rem;
+}
+
+.loa-rag-edit-remove {
+  padding: 0 10px;
+}
+
+.loa-rag-edit-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* After rerank / Similarity only. */
+.loa-rag-toggle {
+  display: flex;
+  border: 1px solid var(--loa-tan);
+}
+
+.loa-rag-generate {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+/* Augment: the prompt, folded away until asked for. */
+.loa-rag-prompt summary {
+  cursor: pointer;
+  font-size: 1.05rem;
+}
+
+.loa-rag-prompt-label {
+  margin-top: 6px !important;
+  font-size: 1rem;
+  opacity: 0.75;
+}
+
+.loa-rag-prompt-text {
+  padding: 4px 8px;
+  border-left: 1px solid var(--loa-tan);
+  font-size: 0.95rem;
+  line-height: 1.15;
+  white-space: pre-wrap;
+}
+
+.loa-rag-prompt-passage {
+  max-height: 7.5em;
+  overflow-y: auto;
+}
+
+/* Generate: the answer, and its citation numbers. */
+.loa-rag-answer {
+  font-size: 1.15rem;
+  line-height: 1.25;
+  white-space: pre-wrap;
+}
+
+.loa-rag-cite {
+  margin: 0 1px;
+  padding: 0 3px;
+  vertical-align: super;
+  background: #000;
+  color: var(--loa-tan);
+  border: 1px solid var(--loa-tan);
+  font-family: "VT323", monospace;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.loa-rag-cite:hover,
+.loa-rag-cite:focus-visible {
+  background: var(--loa-tan);
+  color: #000;
+}
+
+/* One passage the search found; clicking it opens its page on the left. */
+.loa-rag-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #000;
+  color: var(--loa-tan);
+  border: 1px solid var(--loa-tan);
+  font-family: "VT323", monospace;
+  text-align: left;
+  cursor: pointer;
+}
+
+.loa-rag-hit:hover,
+.loa-rag-hit:focus-visible {
+  outline: 2px solid var(--loa-tan);
+  outline-offset: -3px;
+}
+
+.loa-rag-hit-source {
+  font-size: 1.1rem;
+}
+
+.loa-rag-hit-score {
+  opacity: 0.6;
+}
+
+/* The passage itself, cut to a few lines. */
+.loa-rag-hit-text {
+  font-size: 1rem;
+  line-height: 1.15;
+  opacity: 0.85;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 /* ---------- Buttons ---------- */
 
 .loa-button {
@@ -262,6 +626,11 @@
 .loa-ai-toggle {
   font-size: 1.1rem;
   padding: 2px 10px;
+}
+
+/* Sits beside the AI switch, at the right of the header. */
+.loa-skip-challenge {
+  margin-left: auto;
 }
 
 .loa-essay-label {

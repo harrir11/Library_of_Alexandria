@@ -3,6 +3,7 @@ import "./LibraryOfAlexandria.css";
 import { SCROLLS_BY_ID, bulletsWithSources } from "./scrolls";
 import { ROUNDS, type Round } from "./rounds";
 import { DUBIOUS_TAG } from "./prompt";
+import RagDemo from "./RagDemo";
 import tragosImg from "./assets/bust.png";
 import mathetesImg from "./assets/mathetes.png";
 import mathetesTalkImg from "./assets/mathetes-talk.png"; // same, mouth open
@@ -52,7 +53,7 @@ const DESIGN_H = 600;
 const PHONE_MAX_WIDTH = 768; // portrait screens this narrow get rotated
 const SCREEN_MARGIN = 32; // space left around the rotated game
 
-type Screen = "title" | "round";
+type Screen = "title" | "round" | "story" | "rag";
 type Speaker = "scholar" | "intern";
 
 // Opening conversation. Each press of Next shows the following line
@@ -77,6 +78,19 @@ const OPENING_DIALOG: {
   { speaker: "scholar", text: "Ugh, don’t waste my time. If you’re so scared about it, that’ll motivate you to work faster. Off to it!!" },
 ];
 type Verdict = "real" | "fake";
+
+// The story shown by "Skip Timed Challenge", one page per press of Enter.
+// A page with steps shows them as a numbered list under its text.
+const STORY_PAGES: { text: string; steps?: string[] }[] = [
+  { text: "Now fact checking every source manually while everything’s burning is pretty difficult…" },
+  {
+    text: "Now imagine if Mathetes had a magical laptop that fell out of the sky and he learned the power of RAG development!!",
+  },
+  {
+    text: "Steps:",
+    steps: ["Load", "Clean", "Chunk", "Embed", "Store", "Process", "Retrieve", "Rerank", "Augment", "Generate"],
+  },
+];
 
 // What the scholar says after SUBMIT.
 const SCHOLAR_CORRECT =
@@ -187,8 +201,21 @@ export default function LibraryOfAlexandria() {
       aria-label="Library of Alexandria game"
       style={rotation?.gameStyle}
     >
+      {/* Every screen but the title has Back in its top left corner. Back
+          to the title leaves the round; Play game starts it afresh. */}
+      {screen !== "title" && (
+        <div className="loa-topbar">
+          <button type="button" className="loa-button loa-back" onClick={() => setScreen("title")}>
+            ← Back
+          </button>
+        </div>
+      )}
       {screen === "title" ? (
-        <TitleScreen onPlay={() => setScreen("round")} />
+        <TitleScreen onPlay={() => setScreen("round")} onResearch={() => setScreen("rag")} />
+      ) : screen === "story" ? (
+        <StoryScreen onSeeHowItWorks={() => setScreen("rag")} />
+      ) : screen === "rag" ? (
+        <RagDemo />
       ) : (
         <RoundScreen
           key={attempt}
@@ -197,6 +224,7 @@ export default function LibraryOfAlexandria() {
           onTryAgain={() => setAttempt((a) => a + 1)}
           aiOn={aiOn}
           onToggleAi={() => setAiOn((on) => !on)}
+          onSkipChallenge={() => setScreen("story")}
         />
       )}
     </div>
@@ -255,13 +283,73 @@ function usePhoneRotation(): { stageStyle: CSSProperties; gameStyle: CSSProperti
   };
 }
 
-function TitleScreen({ onPlay }: { onPlay: () => void }) {
+// "Research with RAG" skips the game and the story, straight to the search.
+function TitleScreen({ onPlay, onResearch }: { onPlay: () => void; onResearch: () => void }) {
   return (
     <div className="loa-title-screen">
       <h2 className="loa-title">Library of Alexandria</h2>
-      <button type="button" className="loa-button loa-play" onClick={onPlay}>
-        Play game
-      </button>
+      <div className="loa-title-buttons">
+        <button type="button" className="loa-button loa-play" onClick={onPlay}>
+          Part I: Play game
+        </button>
+        <button type="button" className="loa-button loa-play" onClick={onResearch}>
+          Part II: Research with RAG
+        </button>
+      </div>
+      <p className="loa-muted loa-title-note">
+        Note: In the game, the player chooses sources to feed into the LLM. In the Research with RAG section, the
+        player asks questions, and it retrieves portions of text as evidence. The game will eventually lead the user to the RAG portion.
+      </p>
+    </div>
+  );
+}
+
+// The story after "Skip Timed Challenge": each page types out, and Enter
+// (or a tap) shows the rest of it, then moves to the next page. The last
+// page, the RAG steps, ends with "See how it works" (Enter presses it too).
+function StoryScreen({ onSeeHowItWorks }: { onSeeHowItWorks: () => void }) {
+  const [page, setPage] = useState(0);
+  const { text, steps } = STORY_PAGES[page];
+  const typing = useTypewriter(text);
+  const isLast = page === STORY_PAGES.length - 1;
+  const advance = !typing.done ? typing.finish : isLast ? onSeeHowItWorks : () => setPage((p) => p + 1);
+
+  useEffect(() => {
+    if (!advance) return;
+    const run = advance;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Enter" || e.repeat) return;
+      e.preventDefault();
+      run();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  return (
+    <div
+      className={`loa-story${!isLast || !typing.done ? " loa-dialog--advance" : ""}`}
+      // On the last page only the button moves on, not a click anywhere.
+      onClick={!isLast || !typing.done ? advance : undefined}
+      aria-live="polite"
+    >
+      <p className="loa-sr-only">{text}</p>
+      <p className="loa-story-text" aria-hidden="true">
+        {typing.shown}
+      </p>
+      {steps && typing.done && (
+        <ol className="loa-story-steps">
+          {steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      )}
+      {typing.done && !isLast && <p className="loa-next">Press Enter to continue</p>}
+      {typing.done && isLast && (
+        <button type="button" className="loa-button loa-play loa-story-cta" onClick={onSeeHowItWorks}>
+          See how it works
+        </button>
+      )}
     </div>
   );
 }
@@ -282,12 +370,14 @@ function RoundScreen({
   onTryAgain,
   aiOn,
   onToggleAi,
+  onSkipChallenge,
 }: {
   round: Round;
   skipDialog: boolean; // Try again starts right where the player pressed Start
   onTryAgain: () => void;
   aiOn: boolean; // whether SUBMIT asks Claude for the essay
   onToggleAi: () => void;
+  onSkipChallenge: () => void; // leaves the round for the RAG story
 }) {
 
   const [openId, setOpenId] = useState<string | null>(null);
@@ -587,6 +677,9 @@ function RoundScreen({
       <section className="loa-panel loa-panel--essay" aria-label="Essay">
         <div className="loa-essay-header">
           <h3 className="loa-essay-label">Essay:</h3>
+          <button type="button" className="loa-button loa-ai-toggle loa-skip-challenge" onClick={onSkipChallenge}>
+            Skip Timed Challenge
+          </button>
           <button
             type="button"
             className={`loa-button loa-ai-toggle${aiOn ? " loa-button--on" : ""}`}
